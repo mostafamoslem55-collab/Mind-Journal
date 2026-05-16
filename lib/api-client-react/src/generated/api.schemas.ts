@@ -173,6 +173,39 @@ export interface ReviewInput {
   commentAr?: string;
 }
 
+export interface DoctorAvailability {
+  id: number;
+  doctorId: number;
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface DoctorAvailabilityInput {
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+  isActive?: boolean;
+}
+
+export interface TranslateInput {
+  text: string;
+  targetLang: string;
+}
+
+export interface TranslateResult {
+  translatedText: string;
+  detectedLang: string;
+}
+
+export interface AiAssistInput {
+  question: string;
+  patientContext?: string;
+  patientCountry?: string;
+}
+
 export interface OverviewStats {
   totalDoctors: number;
   totalPatients: number;

@@ -524,6 +524,85 @@ export const CreateReviewBody = zod.object({
 
 
 /**
+ * @summary Get a doctor's weekly availability schedule
+ */
+export const GetDoctorAvailabilityParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const GetDoctorAvailabilityResponseItem = zod.object({
+  "id": zod.number(),
+  "doctorId": zod.number(),
+  "dayOfWeek": zod.number(),
+  "startTime": zod.string(),
+  "endTime": zod.string(),
+  "isActive": zod.boolean(),
+  "createdAt": zod.string()
+})
+export const GetDoctorAvailabilityResponse = zod.array(GetDoctorAvailabilityResponseItem)
+
+
+/**
+ * @summary Add an availability slot for a doctor
+ */
+export const AddDoctorAvailabilityParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const AddDoctorAvailabilityBody = zod.object({
+  "dayOfWeek": zod.number(),
+  "startTime": zod.string(),
+  "endTime": zod.string(),
+  "isActive": zod.boolean().optional()
+})
+
+
+/**
+ * @summary Remove an availability slot
+ */
+export const DeleteDoctorAvailabilityParams = zod.object({
+  "id": zod.coerce.number(),
+  "slotId": zod.coerce.number()
+})
+
+
+/**
+ * @summary Get booked time slots for a doctor on a specific date
+ */
+export const FetchDoctorBookedSlotsParams = zod.object({
+  "id": zod.coerce.number(),
+  "date": zod.coerce.string()
+})
+
+export const FetchDoctorBookedSlotsResponseItem = zod.string()
+export const FetchDoctorBookedSlotsResponse = zod.array(FetchDoctorBookedSlotsResponseItem)
+
+
+/**
+ * @summary Translate text between Arabic and English
+ */
+export const TranslateTextBody = zod.object({
+  "text": zod.string(),
+  "targetLang": zod.string()
+})
+
+export const TranslateTextResponse = zod.object({
+  "translatedText": zod.string(),
+  "detectedLang": zod.string()
+})
+
+
+/**
+ * @summary Streaming AI assistant for doctors (SSE)
+ */
+export const AiAssistBody = zod.object({
+  "question": zod.string(),
+  "patientContext": zod.string().optional(),
+  "patientCountry": zod.string().optional()
+})
+
+
+/**
  * @summary Get platform overview statistics
  */
 export const GetOverviewStatsResponse = zod.object({

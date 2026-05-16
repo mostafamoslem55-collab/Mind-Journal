@@ -23,6 +23,10 @@ tags:
     description: Doctor review operations
   - name: stats
     description: Dashboard statistics
+  - name: availability
+    description: Doctor availability management
+  - name: ai
+    description: AI translation and assistance
 
 paths:
   /healthz:
@@ -422,6 +426,128 @@ paths:
               schema:
                 $ref: "#/components/schemas/Review"
 
+  # ── Availability ──────────────────────────────────────────────────────────
+  /doctors/{id}/availability:
+    get:
+      operationId: getDoctorAvailability
+      tags: [availability]
+      summary: Get a doctor's weekly availability schedule
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: List of availability slots
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DoctorAvailability"
+    post:
+      operationId: addDoctorAvailability
+      tags: [availability]
+      summary: Add an availability slot for a doctor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DoctorAvailabilityInput"
+      responses:
+        "201":
+          description: Created slot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DoctorAvailability"
+
+  /doctors/{id}/availability/{slotId}:
+    delete:
+      operationId: deleteDoctorAvailability
+      tags: [availability]
+      summary: Remove an availability slot
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: slotId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "204":
+          description: Deleted
+
+  /doctors/{id}/booked-slots/{date}:
+    get:
+      operationId: fetchDoctorBookedSlots
+      tags: [availability]
+      summary: Get booked time slots for a doctor on a specific date
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: date
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Booked slots
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+
+  # ── AI ─────────────────────────────────────────────────────────────────────
+  /ai/translate:
+    post:
+      operationId: translateText
+      tags: [ai]
+      summary: Translate text between Arabic and English
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TranslateInput"
+      responses:
+        "200":
+          description: Translated text
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TranslateResult"
+
+  /ai/assist:
+    post:
+      operationId: aiAssist
+      tags: [ai]
+      summary: Streaming AI assistant for doctors (SSE)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiAssistInput"
+      responses:
+        "200":
+          description: SSE stream of AI response chunks
+          content:
+            text/event-stream: {}
+
   # ── Stats ─────────────────────────────────────────────────────────────────
   /stats/overview:
     get:
@@ -646,6 +772,49 @@ components:
         rating: { type: integer }
         comment: { type: string }
         commentAr: { type: string }
+
+    DoctorAvailability:
+      type: object
+      required: [id, doctorId, dayOfWeek, startTime, endTime, isActive, createdAt]
+      properties:
+        id: { type: integer }
+        doctorId: { type: integer }
+        dayOfWeek: { type: integer }
+        startTime: { type: string }
+        endTime: { type: string }
+        isActive: { type: boolean }
+        createdAt: { type: string }
+
+    DoctorAvailabilityInput:
+      type: object
+      required: [dayOfWeek, startTime, endTime]
+      properties:
+        dayOfWeek: { type: integer }
+        startTime: { type: string }
+        endTime: { type: string }
+        isActive: { type: boolean }
+
+    TranslateInput:
+      type: object
+      required: [text, targetLang]
+      properties:
+        text: { type: string }
+        targetLang: { type: string }
+
+    TranslateResult:
+      type: object
+      required: [translatedText, detectedLang]
+      properties:
+        translatedText: { type: string }
+        detectedLang: { type: string }
+
+    AiAssistInput:
+      type: object
+      required: [question]
+      properties:
+        question: { type: string }
+        patientContext: { type: string }
+        patientCountry: { type: string }
 
     OverviewStats:
       type: object

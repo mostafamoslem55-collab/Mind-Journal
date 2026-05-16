@@ -6,11 +6,14 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './aiAssistInput';
 export * from './booking';
 export * from './bookingInput';
 export * from './bookingUpdate';
 export * from './consultation';
 export * from './doctor';
+export * from './doctorAvailability';
+export * from './doctorAvailabilityInput';
 export * from './doctorInput';
 export * from './doctorUpdate';
 export * from './healthStatus';
@@ -27,3 +30,5 @@ export * from './review';
 export * from './reviewInput';
 export * from './specialtyCount';
 export * from './timeSlot';
+export * from './translateInput';
+export * from './translateResult';

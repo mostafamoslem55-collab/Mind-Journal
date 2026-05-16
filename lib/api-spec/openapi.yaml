@@ -1,22 +1,35 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: PiMedic API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: doctors
+    description: Doctor operations
+  - name: patients
+    description: Patient operations
+  - name: bookings
+    description: Booking operations
+  - name: consultations
+    description: Consultation operations
+  - name: messages
+    description: Chat message operations
+  - name: reviews
+    description: Doctor review operations
+  - name: stats
+    description: Dashboard statistics
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +37,623 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ── Doctors ──────────────────────────────────────────────────────────────
+  /doctors:
+    get:
+      operationId: listDoctors
+      tags: [doctors]
+      summary: List all doctors
+      parameters:
+        - name: specialty
+          in: query
+          schema: { type: string }
+        - name: search
+          in: query
+          schema: { type: string }
+        - name: available
+          in: query
+          schema: { type: boolean }
+      responses:
+        "200":
+          description: List of doctors
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Doctor"
+    post:
+      operationId: createDoctor
+      tags: [doctors]
+      summary: Register a new doctor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DoctorInput"
+      responses:
+        "201":
+          description: Created doctor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Doctor"
+
+  /doctors/{id}:
+    get:
+      operationId: getDoctor
+      tags: [doctors]
+      summary: Get a doctor by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Doctor details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Doctor"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateDoctor
+      tags: [doctors]
+      summary: Update a doctor profile
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DoctorUpdate"
+      responses:
+        "200":
+          description: Updated doctor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Doctor"
+
+  /doctors/specialties:
+    get:
+      operationId: listSpecialties
+      tags: [doctors]
+      summary: List all available specialties with doctor counts
+      responses:
+        "200":
+          description: Specialties with counts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SpecialtyCount"
+
+  /doctors/{id}/slots:
+    get:
+      operationId: fetchDoctorSlots
+      tags: [doctors]
+      summary: Get available time slots for a doctor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Available slots
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TimeSlot"
+
+  /doctors/{id}/reviews:
+    get:
+      operationId: getDoctorReviews
+      tags: [reviews]
+      summary: Get reviews for a doctor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Doctor reviews
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Review"
+
+  # ── Patients ─────────────────────────────────────────────────────────────
+  /patients:
+    post:
+      operationId: createPatient
+      tags: [patients]
+      summary: Register a new patient
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PatientInput"
+      responses:
+        "201":
+          description: Created patient
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Patient"
+
+  /patients/{id}:
+    get:
+      operationId: getPatient
+      tags: [patients]
+      summary: Get a patient by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Patient details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Patient"
+
+  /patients/{id}/bookings:
+    get:
+      operationId: getPatientBookings
+      tags: [bookings]
+      summary: Get all bookings for a patient
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Patient bookings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Booking"
+
+  # ── Bookings ──────────────────────────────────────────────────────────────
+  /bookings:
+    get:
+      operationId: listBookings
+      tags: [bookings]
+      summary: List bookings (optionally filtered by doctor)
+      parameters:
+        - name: doctorId
+          in: query
+          schema: { type: integer }
+        - name: status
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: List of bookings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Booking"
+    post:
+      operationId: createBooking
+      tags: [bookings]
+      summary: Book a consultation session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingInput"
+      responses:
+        "201":
+          description: Created booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+
+  /bookings/{id}:
+    get:
+      operationId: getBooking
+      tags: [bookings]
+      summary: Get a booking by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Booking details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+    patch:
+      operationId: updateBooking
+      tags: [bookings]
+      summary: Update booking status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingUpdate"
+      responses:
+        "200":
+          description: Updated booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+
+  /bookings/{id}/pay:
+    post:
+      operationId: payBooking
+      tags: [bookings]
+      summary: Process Pi payment for a booking
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentInput"
+      responses:
+        "200":
+          description: Payment result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentResult"
+
+  # ── Consultations ─────────────────────────────────────────────────────────
+  /consultations/{bookingId}:
+    get:
+      operationId: getConsultation
+      tags: [consultations]
+      summary: Get consultation for a booking
+      parameters:
+        - name: bookingId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Consultation details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Consultation"
+
+  # ── Messages ──────────────────────────────────────────────────────────────
+  /consultations/{bookingId}/messages:
+    get:
+      operationId: listMessages
+      tags: [messages]
+      summary: Get chat messages for a consultation
+      parameters:
+        - name: bookingId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: List of messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Message"
+    post:
+      operationId: sendMessage
+      tags: [messages]
+      summary: Send a chat message in a consultation
+      parameters:
+        - name: bookingId
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MessageInput"
+      responses:
+        "201":
+          description: Sent message
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+
+  # ── Reviews ───────────────────────────────────────────────────────────────
+  /reviews:
+    post:
+      operationId: createReview
+      tags: [reviews]
+      summary: Submit a review for a completed consultation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewInput"
+      responses:
+        "201":
+          description: Created review
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Review"
+
+  # ── Stats ─────────────────────────────────────────────────────────────────
+  /stats/overview:
+    get:
+      operationId: getOverviewStats
+      tags: [stats]
+      summary: Get platform overview statistics
+      responses:
+        "200":
+          description: Platform stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OverviewStats"
+
+  /stats/top-doctors:
+    get:
+      operationId: fetchTopDoctors
+      tags: [stats]
+      summary: Get top-rated doctors
+      responses:
+        "200":
+          description: Top doctors
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Doctor"
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
-        status:
-          type: string
-      required:
-        - status
+        status: { type: string }
 
+    Doctor:
+      type: object
+      required: [id, name, nameAr, specialty, specialtyAr, piRatePerMinute, isAvailable, rating, reviewCount, bio, bioAr, yearsExperience, createdAt]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        nameAr: { type: string }
+        specialty: { type: string }
+        specialtyAr: { type: string }
+        piRatePerMinute: { type: number }
+        isAvailable: { type: boolean }
+        rating: { type: number }
+        reviewCount: { type: integer }
+        bio: { type: string }
+        bioAr: { type: string }
+        yearsExperience: { type: integer }
+        avatarUrl: { type: ["string", "null"] }
+        createdAt: { type: string }
+
+    DoctorInput:
+      type: object
+      required: [name, nameAr, specialty, specialtyAr, piRatePerMinute, bio, bioAr, yearsExperience]
+      properties:
+        name: { type: string }
+        nameAr: { type: string }
+        specialty: { type: string }
+        specialtyAr: { type: string }
+        piRatePerMinute: { type: number }
+        bio: { type: string }
+        bioAr: { type: string }
+        yearsExperience: { type: integer }
+        avatarUrl: { type: string }
+
+    DoctorUpdate:
+      type: object
+      properties:
+        name: { type: string }
+        nameAr: { type: string }
+        specialty: { type: string }
+        specialtyAr: { type: string }
+        piRatePerMinute: { type: number }
+        isAvailable: { type: boolean }
+        bio: { type: string }
+        bioAr: { type: string }
+        yearsExperience: { type: integer }
+        avatarUrl: { type: string }
+
+    SpecialtyCount:
+      type: object
+      required: [specialty, specialtyAr, count]
+      properties:
+        specialty: { type: string }
+        specialtyAr: { type: string }
+        count: { type: integer }
+
+    TimeSlot:
+      type: object
+      required: [time, available]
+      properties:
+        time: { type: string }
+        available: { type: boolean }
+
+    Patient:
+      type: object
+      required: [id, name, nameAr, email, phone, createdAt]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        nameAr: { type: string }
+        email: { type: string }
+        phone: { type: string }
+        createdAt: { type: string }
+
+    PatientInput:
+      type: object
+      required: [name, nameAr, email, phone]
+      properties:
+        name: { type: string }
+        nameAr: { type: string }
+        email: { type: string }
+        phone: { type: string }
+
+    Booking:
+      type: object
+      required: [id, doctorId, patientId, sessionDate, durationMinutes, sessionType, status, totalPi, isPaid, createdAt]
+      properties:
+        id: { type: integer }
+        doctorId: { type: integer }
+        patientId: { type: integer }
+        doctor: { $ref: "#/components/schemas/Doctor" }
+        patient: { $ref: "#/components/schemas/Patient" }
+        sessionDate: { type: string }
+        durationMinutes: { type: integer }
+        sessionType: { type: string }
+        status: { type: string }
+        totalPi: { type: number }
+        isPaid: { type: boolean }
+        paymentTxId: { type: ["string", "null"] }
+        notes: { type: ["string", "null"] }
+        createdAt: { type: string }
+
+    BookingInput:
+      type: object
+      required: [doctorId, patientId, sessionDate, durationMinutes, sessionType]
+      properties:
+        doctorId: { type: integer }
+        patientId: { type: integer }
+        sessionDate: { type: string }
+        durationMinutes: { type: integer }
+        sessionType: { type: string }
+        notes: { type: string }
+
+    BookingUpdate:
+      type: object
+      properties:
+        status: { type: string }
+        notes: { type: string }
+
+    PaymentInput:
+      type: object
+      required: [piTxId]
+      properties:
+        piTxId: { type: string }
+
+    PaymentResult:
+      type: object
+      required: [success, booking]
+      properties:
+        success: { type: boolean }
+        booking:
+          $ref: "#/components/schemas/Booking"
+
+    Consultation:
+      type: object
+      required: [id, bookingId, startedAt, status]
+      properties:
+        id: { type: integer }
+        bookingId: { type: integer }
+        startedAt: { type: ["string", "null"] }
+        endedAt: { type: ["string", "null"] }
+        status: { type: string }
+        videoRoomId: { type: ["string", "null"] }
+
+    Message:
+      type: object
+      required: [id, bookingId, senderRole, text, createdAt]
+      properties:
+        id: { type: integer }
+        bookingId: { type: integer }
+        senderRole: { type: string }
+        senderName: { type: string }
+        text: { type: string }
+        translatedText: { type: ["string", "null"] }
+        createdAt: { type: string }
+
+    MessageInput:
+      type: object
+      required: [senderRole, senderName, text]
+      properties:
+        senderRole: { type: string }
+        senderName: { type: string }
+        text: { type: string }
+        translateTo: { type: string }
+
+    Review:
+      type: object
+      required: [id, doctorId, patientId, bookingId, rating, createdAt]
+      properties:
+        id: { type: integer }
+        doctorId: { type: integer }
+        patientId: { type: integer }
+        bookingId: { type: integer }
+        rating: { type: integer }
+        comment: { type: ["string", "null"] }
+        commentAr: { type: ["string", "null"] }
+        createdAt: { type: string }
+
+    ReviewInput:
+      type: object
+      required: [doctorId, patientId, bookingId, rating]
+      properties:
+        doctorId: { type: integer }
+        patientId: { type: integer }
+        bookingId: { type: integer }
+        rating: { type: integer }
+        comment: { type: string }
+        commentAr: { type: string }
+
+    OverviewStats:
+      type: object
+      required: [totalDoctors, totalPatients, totalBookings, completedConsultations, totalPiEarned, avgRating]
+      properties:
+        totalDoctors: { type: integer }
+        totalPatients: { type: integer }
+        totalBookings: { type: integer }
+        completedConsultations: { type: integer }
+        totalPiEarned: { type: number }
+        avgRating: { type: number }

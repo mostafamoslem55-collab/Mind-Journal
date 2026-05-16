@@ -1,0 +1,52 @@
+import { Switch, Route, Router as WouterRouter } from "wouter";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Toaster } from "@/components/ui/toaster";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { I18nProvider } from "@/lib/i18n";
+import NotFound from "@/pages/not-found";
+
+import Home from "@/pages/Home";
+import Doctors from "@/pages/Doctors";
+import DoctorProfile from "@/pages/DoctorProfile";
+import Booking from "@/pages/Booking";
+import Payment from "@/pages/Payment";
+import Consultation from "@/pages/Consultation";
+import PatientDashboard from "@/pages/PatientDashboard";
+import DoctorDashboard from "@/pages/DoctorDashboard";
+import ReviewForm from "@/pages/ReviewForm";
+
+const queryClient = new QueryClient();
+
+function Router() {
+  return (
+    <Switch>
+      <Route path="/" component={Home} />
+      <Route path="/doctors" component={Doctors} />
+      <Route path="/doctors/:id" component={DoctorProfile} />
+      <Route path="/book/:doctorId" component={Booking} />
+      <Route path="/payment/:bookingId" component={Payment} />
+      <Route path="/consult/:bookingId" component={Consultation} />
+      <Route path="/dashboard/patient/:id" component={PatientDashboard} />
+      <Route path="/dashboard/doctor" component={DoctorDashboard} />
+      <Route path="/reviews/:bookingId" component={ReviewForm} />
+      <Route component={NotFound} />
+    </Switch>
+  );
+}
+
+function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <I18nProvider>
+          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+            <Router />
+          </WouterRouter>
+          <Toaster />
+        </I18nProvider>
+      </TooltipProvider>
+    </QueryClientProvider>
+  );
+}
+
+export default App;

@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/pimedic/"
+title = "PiMedic"
+version = "1.0.0"
+id = "artifacts/pimedic"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/pimedic/" ]
+localPort = 25683
+
+[services.development]
+run = "pnpm --filter @workspace/pimedic run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/pimedic", "run", "build" ]
+publicDir = "artifacts/pimedic/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "25683"
+BASE_PATH = "/pimedic/"

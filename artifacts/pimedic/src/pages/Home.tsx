@@ -2,7 +2,7 @@ import { Layout } from "@/components/layout/Layout";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
-import { Shield, ArrowRight, Star, Clock, Stethoscope, Users, CheckCircle2 } from "lucide-react";
+import { Shield, ArrowRight, Star, Stethoscope, Users, Heart, Globe2, HandHeart } from "lucide-react";
 import { useListSpecialties, useGetOverviewStats, useListDoctors } from "@workspace/api-client-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent } from "@/components/ui/card";
@@ -142,6 +142,70 @@ export default function Home() {
               <h3 className="text-xl font-bold mb-2">{t("home.how.step3.title")}</h3>
               <p className="text-muted-foreground">{t("home.how.step3.desc")}</p>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Charity Banner */}
+      <section className="relative overflow-hidden py-24 border-t">
+        {/* Deep warm gradient background */}
+        <div className="absolute inset-0 bg-gradient-to-br from-rose-950 via-rose-900 to-orange-900" />
+        {/* Subtle texture overlay */}
+        <div className="absolute inset-0 opacity-10"
+          style={{
+            backgroundImage: `radial-gradient(circle at 20% 50%, white 1px, transparent 1px),
+                              radial-gradient(circle at 80% 20%, white 1px, transparent 1px),
+                              radial-gradient(circle at 60% 80%, white 1px, transparent 1px)`,
+            backgroundSize: "60px 60px, 90px 90px, 45px 45px"
+          }}
+        />
+        {/* Soft glow */}
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-rose-500/20 rounded-full blur-3xl" />
+
+        <div className="container relative z-10">
+          <div className="max-w-3xl mx-auto text-center">
+            {/* Eyebrow */}
+            <div className="inline-flex items-center gap-2 rounded-full border border-rose-300/30 bg-rose-300/10 px-4 py-1.5 text-sm font-medium text-rose-200 mb-8">
+              <Heart className="h-4 w-4 fill-rose-400 text-rose-400" />
+              {t("charity.eyebrow")}
+            </div>
+
+            {/* Headline */}
+            <h2 className="text-4xl md:text-5xl font-bold text-white mb-6 leading-tight">
+              {t("charity.title")}
+            </h2>
+
+            {/* Body */}
+            <p className="text-lg text-rose-100/80 leading-relaxed mb-12 max-w-2xl mx-auto">
+              {t("charity.body")}
+            </p>
+
+            {/* Impact stats */}
+            <div className="grid grid-cols-3 gap-6 mb-14">
+              <div className="flex flex-col items-center gap-2 p-5 rounded-2xl bg-white/5 border border-white/10">
+                <HandHeart className="h-7 w-7 text-rose-300 mb-1" />
+                <span className="text-3xl font-bold text-white">{t("charity.impact1.number")}</span>
+                <span className="text-sm text-rose-200/70 text-center leading-snug">{t("charity.impact1.label")}</span>
+              </div>
+              <div className="flex flex-col items-center gap-2 p-5 rounded-2xl bg-white/5 border border-white/10">
+                <Globe2 className="h-7 w-7 text-rose-300 mb-1" />
+                <span className="text-3xl font-bold text-white">{t("charity.impact2.number")}</span>
+                <span className="text-sm text-rose-200/70 text-center leading-snug">{t("charity.impact2.label")}</span>
+              </div>
+              <div className="flex flex-col items-center gap-2 p-5 rounded-2xl bg-white/5 border border-white/10">
+                <span className="font-serif italic text-rose-300 text-2xl mb-1">π</span>
+                <span className="text-3xl font-bold text-white">{t("charity.impact3.number")}</span>
+                <span className="text-sm text-rose-200/70 text-center leading-snug">{t("charity.impact3.label")}</span>
+              </div>
+            </div>
+
+            {/* Pull quote */}
+            <blockquote className="relative mx-auto max-w-xl">
+              <div className="text-5xl text-rose-400/40 font-serif leading-none mb-2 select-none">"</div>
+              <p className="text-rose-100 text-lg italic leading-relaxed -mt-4">
+                {t("charity.quote").replace(/^"|"$/g, "")}
+              </p>
+            </blockquote>
           </div>
         </div>
       </section>

@@ -34,6 +34,24 @@ const translations: Translations = {
   "home.how.step3.title": { en: "3. Consult", ar: "3. استشر" },
   "home.how.step3.desc": { en: "Chat or video call with auto-translation.", ar: "دردشة أو مكالمة فيديو مع ترجمة تلقائية." },
 
+  // Charity Banner
+  "charity.eyebrow": { en: "Giving Back", ar: "نعيد العطاء" },
+  "charity.title": { en: "Every Consultation Heals Twice", ar: "كل استشارة تشفي مرتين" },
+  "charity.body": {
+    en: "5% of every consultation fee is donated to provide free medical care for people in underserved communities around the world — because quality healthcare is a human right, not a privilege.",
+    ar: "5٪ من رسوم كل استشارة تُوجَّه لتقديم رعاية طبية مجانية للمجتمعات المحرومة حول العالم — لأن الرعاية الصحية الجيدة حق إنساني، لا امتياز."
+  },
+  "charity.impact1.number": { en: "2,400+", ar: "+2,400" },
+  "charity.impact1.label": { en: "Free consultations given", ar: "استشارة مجانية قُدِّمت" },
+  "charity.impact2.number": { en: "34", ar: "34" },
+  "charity.impact2.label": { en: "Countries reached", ar: "دولة تم الوصول إليها" },
+  "charity.impact3.number": { en: "5%", ar: "5٪" },
+  "charity.impact3.label": { en: "Of every payment donated", ar: "من كل دفعة مُتبرَّع بها" },
+  "charity.quote": {
+    en: "\"A child in a remote village deserves the same doctor as a child in the city.\"",
+    ar: "\"طفل في قرية نائية يستحق نفس الطبيب الذي يستحقه طفل في المدينة.\""
+  },
+
   // General Actions
   "action.book": { en: "Book Appointment", ar: "احجز موعداً" },
   "action.view_profile": { en: "View Profile", ar: "عرض الملف الشخصي" },

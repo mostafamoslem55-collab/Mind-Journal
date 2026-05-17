@@ -163,7 +163,7 @@ export default function DoctorProfile() {
                       <div className="grid grid-cols-2 gap-2">
                         {slots.slice(0, 6).map((slot, i) => (
                           <Button key={i} variant={slot.available ? "outline" : "secondary"} disabled={!slot.available} className="w-full text-xs" size="sm">
-                            {format(new Date(slot.time), 'HH:mm')}
+                            {slot.time}
                           </Button>
                         ))}
                       </div>

@@ -53,8 +53,10 @@ export default function Payment() {
     if (!window.Pi || !booking) return;
     setStep("authenticating");
     try {
-      const auth = await window.Pi.authenticate(["payments"], (incompletePay) => {
-        console.warn("Incomplete payment found:", incompletePay);
+      const auth = await window.Pi.authenticate(["payments", "username"], {
+        onIncompletePaymentFound: (incompletePay) => {
+          console.warn("Incomplete payment found:", incompletePay);
+        },
       });
       setPiUser(auth.user.username);
       setStep("paying");

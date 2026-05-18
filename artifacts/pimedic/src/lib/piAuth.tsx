@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { createContext, useContext, useState, useEffect, useRef, ReactNode } from "react";
 
 interface PiUser { uid: string; username: string; }
 interface PiAuthState {
@@ -15,17 +15,17 @@ const PiAuthContext = createContext<PiAuthState>({
   login: async () => {}, logout: () => {},
 });
 
-const STORAGE_KEY = "pimedic_patient_id";
+const STORAGE_KEY  = "pimedic_patient_id";
 const STORAGE_USER = "pimedic_pi_user";
-const FALLBACK_ID = 1;
+const FALLBACK_ID  = 1;
 
 declare global {
   interface Window {
     Pi?: {
-      init: (opts: { version: string; sandbox?: boolean }) => void;
+      init: (opts: { version: string; sandbox?: boolean }) => Promise<void>;
       authenticate: (
         scopes: string[],
-        opts: { onIncompletePaymentFound?: (p: unknown) => void } | ((p: unknown) => void)
+        callbacks: { onIncompletePaymentFound?: (payment: unknown) => void }
       ) => Promise<{ user: PiUser; accessToken: string }>;
       createPayment: (
         paymentData: { amount: number; memo: string; metadata: Record<string, unknown> },
@@ -42,42 +42,77 @@ declare global {
 
 export function PiAuthProvider({ children }: { children: ReactNode }) {
   const [patientId, setPatientId] = useState<number>(() => {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    return stored ? parseInt(stored, 10) : FALLBACK_ID;
+    const s = localStorage.getItem(STORAGE_KEY);
+    return s ? parseInt(s, 10) : FALLBACK_ID;
   });
   const [user, setUser] = useState<PiUser | null>(() => {
-    const stored = localStorage.getItem(STORAGE_USER);
-    return stored ? JSON.parse(stored) : null;
+    const s = localStorage.getItem(STORAGE_USER);
+    return s ? (JSON.parse(s) as PiUser) : null;
   });
   const [isLoading, setIsLoading] = useState(false);
 
-  const login = async () => {
-    if (!window.Pi) return; // Pi SDK not available (non-Pi browser)
+  // Tracks whether Pi.init() has resolved so we never call authenticate() before it
+  const initDoneRef = useRef(false);
+
+  // Initialise the Pi SDK once on mount, then auto-authenticate
+  useEffect(() => {
+    if (!window.Pi) return; // Not running inside Pi Browser
+
+    (async () => {
+      // Step 1 — await Pi.init fully before doing anything else
+      await window.Pi!.init({ version: "2.0", sandbox: true });
+      initDoneRef.current = true;
+
+      // Step 2 — auto-authenticate if the user isn't already signed in
+      if (!user) {
+        await _doAuthenticate();
+      }
+    })();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const _doAuthenticate = async (): Promise<void> => {
+    if (!window.Pi) return;
     setIsLoading(true);
     try {
-      const auth = await window.Pi.authenticate(["payments"], {
-        onIncompletePaymentFound: () => {},
+      // Request only the "username" scope as specified
+      const auth = await window.Pi.authenticate(["username"], {
+        onIncompletePaymentFound: () => {
+          // Silently handle any incomplete payment found during auth
+        },
       });
-      const { user: piUser, accessToken: _token } = auth;
 
-      // Exchange Pi UID for internal patient ID
+      const { user: piUser, accessToken } = auth;
+
+      // Step 3 — send the access token to the backend for server-side validation
       const res = await fetch("/api/auth/pi", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ uid: piUser.uid, username: piUser.username }),
+        body: JSON.stringify({ accessToken }),
       });
+
       if (res.ok) {
-        const { patientId: id } = await res.json() as { patientId: number };
+        const { patientId: id } = (await res.json()) as { patientId: number };
         setPatientId(id);
         setUser(piUser);
         localStorage.setItem(STORAGE_KEY, String(id));
         localStorage.setItem(STORAGE_USER, JSON.stringify(piUser));
       }
     } catch {
-      // Pi auth failed or was cancelled — keep fallback
+      // Auth was cancelled or failed — stay with fallback session
     } finally {
       setIsLoading(false);
     }
+  };
+
+  // Manual login: ensure init has already resolved before calling authenticate
+  const login = async (): Promise<void> => {
+    if (!window.Pi) return;
+    if (!initDoneRef.current) {
+      // init() not done yet — wait for it then proceed
+      await window.Pi.init({ version: "2.0", sandbox: true });
+      initDoneRef.current = true;
+    }
+    await _doAuthenticate();
   };
 
   const logout = () => {
@@ -86,13 +121,6 @@ export function PiAuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem(STORAGE_USER);
   };
-
-  // Auto-authenticate on mount in Pi Browser
-  useEffect(() => {
-    if (window.Pi && !user) {
-      login();
-    }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <PiAuthContext.Provider value={{ patientId, user, isLoading, isAuthenticated: !!user, login, logout }}>

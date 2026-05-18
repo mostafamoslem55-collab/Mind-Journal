@@ -4,35 +4,58 @@ import { eq } from "drizzle-orm";
 
 const router = Router();
 
-// POST /api/auth/pi — exchange Pi UID for internal patient record
-// Called after Pi.authenticate() succeeds on the frontend
+// POST /api/auth/pi
+// Frontend sends the Pi access token; we validate it with Pi's own API
+// before finding/creating a patient record. No Pi API key needed for /v2/me.
 router.post("/auth/pi", async (req, res): Promise<void> => {
-  const { uid, username } = req.body as { uid?: string; username?: string };
-  if (!uid || !username) {
-    res.status(400).json({ error: "uid and username required" });
+  const { accessToken } = req.body as { accessToken?: string };
+
+  if (!accessToken) {
+    res.status(400).json({ error: "accessToken is required" });
     return;
   }
 
-  // Find patient by piUid
+  // Validate the access token by calling Pi Network's identity endpoint
+  let piUid: string;
+  let piUsername: string;
+  try {
+    const piRes = await fetch("https://api.minepi.com/v2/me", {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+
+    if (!piRes.ok) {
+      res.status(401).json({ error: "Invalid Pi access token" });
+      return;
+    }
+
+    const piData = (await piRes.json()) as { uid: string; username: string };
+    piUid      = piData.uid;
+    piUsername = piData.username;
+  } catch {
+    res.status(502).json({ error: "Could not reach Pi Network API" });
+    return;
+  }
+
+  // Look up existing patient by Pi UID
   const [existing] = await db
     .select()
     .from(patientsTable)
-    .where(eq((patientsTable as any).piUid as any, uid));
+    .where(eq((patientsTable as any).piUid, piUid));
 
   if (existing) {
     res.json({ patientId: existing.id, name: existing.name, isNew: false });
     return;
   }
 
-  // Create new patient record linked to Pi identity
+  // First-time sign-in — create a patient record linked to this Pi identity
   const [created] = await db
     .insert(patientsTable)
     .values({
-      name: username,
-      nameAr: username,
-      email: `${uid}@pi.network`,
-      phone: "",
-      piUid: uid,
+      name:    piUsername,
+      nameAr:  piUsername,
+      email:   `${piUid}@pi.network`,
+      phone:   "",
+      piUid,
     } as any)
     .returning();
 

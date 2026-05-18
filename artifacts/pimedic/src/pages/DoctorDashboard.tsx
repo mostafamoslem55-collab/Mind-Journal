@@ -27,7 +27,11 @@ import {
   Clock,
   UserCog,
   CheckCircle2,
+  TrendingUp,
+  Coins,
+  BarChart3,
 } from "lucide-react";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 
 // ── Day names (DB convention: 0=Monday … 6=Sunday) ───────────────────────────
 const DAYS = [
@@ -39,6 +43,119 @@ const DAYS = [
   { value: 5, en: "Saturday",  ar: "السبت" },
   { value: 6, en: "Sunday",    ar: "الأحد" },
 ];
+
+// ── Earnings Dashboard ────────────────────────────────────────────────────────
+interface EarningsData {
+  totalEarned: number; totalSessions: number; totalMinutes: number;
+  weekly: { week: string; earned: number }[];
+}
+
+function EarningsPanel({ lang }: { lang: string }) {
+  const { data: doctors } = useListDoctors({});
+  const [doctorId, setDoctorId] = useState<number | null>(null);
+  const [data, setData] = useState<EarningsData | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const loadEarnings = (id: number) => {
+    setDoctorId(id);
+    setLoading(true);
+    fetch(`/api/stats/doctor/${id}/earnings`)
+      .then(r => r.json())
+      .then(d => { setData(d); setLoading(false); })
+      .catch(() => setLoading(false));
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Doctor selector */}
+      <Card className="border-primary/20 bg-primary/5">
+        <CardContent className="pt-5 pb-5">
+          <Label className="text-sm font-semibold mb-2 block">
+            {lang === "ar" ? "اختر الطبيب" : "Select Doctor"}
+          </Label>
+          <Select value={doctorId ? String(doctorId) : ""} onValueChange={v => loadEarnings(parseInt(v, 10))}>
+            <SelectTrigger className="bg-background">
+              <SelectValue placeholder={lang === "ar" ? "— اختر طبيبًا —" : "— Choose a doctor —"} />
+            </SelectTrigger>
+            <SelectContent>
+              {(doctors ?? []).map(doc => (
+                <SelectItem key={doc.id} value={String(doc.id)}>
+                  <span className="font-medium">{lang === "ar" ? doc.nameAr : doc.name}</span>
+                  <span className="text-muted-foreground text-xs ml-2">{lang === "ar" ? doc.specialtyAr : doc.specialty}</span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </CardContent>
+      </Card>
+
+      {loading && <div className="text-center py-8 text-muted-foreground">{lang === "ar" ? "جارٍ التحميل..." : "Loading..."}</div>}
+
+      {data && !loading && (
+        <>
+          {/* KPI cards */}
+          <div className="grid grid-cols-3 gap-4">
+            {[
+              { icon: Coins, label: lang === "ar" ? "إجمالي الأرباح" : "Total Earned", value: `π${data.totalEarned.toFixed(2)}`, color: "bg-violet-50 text-violet-600" },
+              { icon: BarChart3, label: lang === "ar" ? "الجلسات" : "Sessions", value: data.totalSessions, color: "bg-blue-50 text-blue-600" },
+              { icon: TrendingUp, label: lang === "ar" ? "الدقائق الكلية" : "Total Minutes", value: data.totalMinutes, color: "bg-teal-50 text-teal-600" },
+            ].map(kpi => (
+              <Card key={kpi.label}>
+                <CardContent className="p-4 flex items-center gap-3">
+                  <div className={`p-2.5 rounded-xl ${kpi.color}`}><kpi.icon className="h-5 w-5" /></div>
+                  <div>
+                    <div className="text-xl font-bold">{kpi.value}</div>
+                    <div className="text-xs text-muted-foreground">{kpi.label}</div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          {/* Weekly chart */}
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base flex items-center gap-2">
+                <BarChart3 className="h-4 w-4 text-primary" />
+                {lang === "ar" ? "الأرباح الأسبوعية (آخر 8 أسابيع)" : "Weekly Earnings (last 8 weeks)"}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {data.weekly.every(w => w.earned === 0) ? (
+                <div className="py-12 text-center text-muted-foreground text-sm">
+                  {lang === "ar" ? "لا توجد بيانات بعد. ستظهر الأرباح هنا بعد إتمام الجلسات." : "No earnings yet. Data will appear here after sessions are completed."}
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height={220}>
+                  <BarChart data={data.weekly} margin={{ top: 4, right: 4, left: 0, bottom: 4 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                    <XAxis dataKey="week" tick={{ fontSize: 11 }} />
+                    <YAxis tick={{ fontSize: 11 }} width={40} />
+                    <Tooltip formatter={(v: number) => [`π${v.toFixed(2)}`, lang === "ar" ? "الأرباح" : "Earned"]} />
+                    <Bar dataKey="earned" fill="var(--primary)" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </CardContent>
+          </Card>
+
+          <div className="text-xs text-muted-foreground bg-muted/30 rounded-lg px-4 py-3">
+            {lang === "ar"
+              ? "٪٨٠ من كل مدفوعة Pi تذهب للطبيب · ١٥٪ للمنصة · ٥٪ للجمعية الخيرية"
+              : "80% of each Pi payment goes to the doctor · 15% to the platform · 5% to charity"}
+          </div>
+        </>
+      )}
+
+      {!doctorId && !loading && (
+        <div className="flex flex-col items-center py-14 text-center text-muted-foreground bg-muted/20 rounded-2xl border border-dashed">
+          <Coins className="h-12 w-12 mb-3 text-muted" />
+          <p className="font-medium text-foreground">{lang === "ar" ? "اختر طبيبًا لعرض أرباحه" : "Select a doctor to view earnings"}</p>
+        </div>
+      )}
+    </div>
+  );
+}
 
 // ── Registration schema ────────────────────────────────────────────────────────
 const doctorSchema = z.object({
@@ -427,11 +544,12 @@ function RegistrationForm() {
 // ── Main page ─────────────────────────────────────────────────────────────────
 export default function DoctorDashboard() {
   const { lang } = useI18n();
-  const [tab, setTab] = useState<"availability" | "register">("availability");
+  const [tab, setTab] = useState<"availability" | "register" | "earnings">("availability");
 
   const tabs = [
     { key: "availability" as const, icon: CalendarDays, en: "Availability",      ar: "جدول التوفر" },
-    { key: "register"    as const, icon: UserCog,      en: "Register / Profile", ar: "التسجيل" },
+    { key: "earnings"     as const, icon: TrendingUp,   en: "Earnings",           ar: "الأرباح" },
+    { key: "register"     as const, icon: UserCog,      en: "Register / Profile", ar: "التسجيل" },
   ];
 
   return (
@@ -476,6 +594,7 @@ export default function DoctorDashboard() {
         </div>
 
         {tab === "availability" && <AvailabilityManager lang={lang} />}
+        {tab === "earnings"     && <EarningsPanel lang={lang} />}
         {tab === "register"     && <RegistrationForm />}
       </div>
     </Layout>

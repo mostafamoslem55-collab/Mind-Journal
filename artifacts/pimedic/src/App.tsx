@@ -16,6 +16,8 @@ import DoctorDashboard from "@/pages/DoctorDashboard";
 import ReviewForm from "@/pages/ReviewForm";
 import PrivacyPolicy from "@/pages/PrivacyPolicy";
 import TermsOfService from "@/pages/TermsOfService";
+import AdminPanel from "@/pages/AdminPanel";
+import Emergency from "@/pages/Emergency";
 
 const queryClient = new QueryClient();
 
@@ -33,6 +35,8 @@ function Router() {
       <Route path="/reviews/:bookingId" component={ReviewForm} />
       <Route path="/privacy" component={PrivacyPolicy} />
       <Route path="/terms" component={TermsOfService} />
+      <Route path="/admin" component={AdminPanel} />
+      <Route path="/emergency" component={Emergency} />
       <Route component={NotFound} />
     </Switch>
   );

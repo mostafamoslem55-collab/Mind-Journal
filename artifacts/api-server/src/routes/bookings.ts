@@ -149,6 +149,19 @@ router.patch("/bookings/:id", async (req, res): Promise<void> => {
   res.json(serializeDates(full));
 });
 
+router.patch("/bookings/:id/notes", async (req, res): Promise<void> => {
+  const params = GetBookingParams.safeParse(req.params);
+  if (!params.success) { res.status(400).json({ error: params.error.message }); return; }
+  const { consultationNotes } = req.body as { consultationNotes: string };
+  const [updated] = await db
+    .update(bookingsTable)
+    .set({ consultationNotes })
+    .where(eq(bookingsTable.id, params.data.id))
+    .returning();
+  if (!updated) { res.status(404).json({ error: "Booking not found" }); return; }
+  res.json(serializeDates(updated));
+});
+
 router.post("/bookings/:id/pay", async (req, res): Promise<void> => {
   const params = PayBookingParams.safeParse(req.params);
   if (!params.success) {

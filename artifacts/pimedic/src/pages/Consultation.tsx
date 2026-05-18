@@ -199,13 +199,16 @@ export default function Consultation() {
   const { lang, isRtl } = useI18n();
 
   const { data: booking } = useGetBooking(id);
-  const { data: doctor } = useGetDoctor(booking?.doctorId ?? 0, { query: { enabled: !!booking?.doctorId } });
+  const { data: doctor } = useGetDoctor(booking?.doctorId ?? 0, { query: { enabled: !!booking?.doctorId, queryKey: ["doctor", booking?.doctorId] } });
   const { data: messages, refetch } = useListMessages(id);
   const sendMessage = useSendMessage();
 
   const [text, setText] = useState("");
   const [role, setRole] = useState<"patient" | "doctor">("patient");
   const [showAi, setShowAi] = useState(false);
+  const [doctorNote, setDoctorNote] = useState("");
+  const [savingNote, setSavingNote] = useState(false);
+  const [noteSaved, setNoteSaved] = useState(false);
   const [timeLeft, setTimeLeft] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -376,21 +379,62 @@ export default function Consultation() {
             </Card>
           </div>
 
-          {/* Right: AI panel */}
-          {showAi && role === "doctor" && (
-            <div className="w-80 shrink-0 flex flex-col border rounded-xl bg-card shadow-md overflow-hidden">
-              <div className="flex items-center justify-between px-3 py-2 border-b bg-violet-50 shrink-0">
-                <div className="flex items-center gap-1.5 text-violet-800 font-semibold text-sm">
-                  <Bot className="h-4 w-4" />
-                  {lang === "ar" ? "مساعد AI" : "AI Assistant"}
+          {/* Right: AI panel + Notes panel */}
+          {role === "doctor" && (showAi || true) && (
+            <div className="flex flex-col gap-3 w-80 shrink-0">
+              {/* Doctor notes */}
+              <div className="border rounded-xl bg-card shadow-sm overflow-hidden">
+                <div className="flex items-center gap-2 px-3 py-2.5 border-b bg-teal-50">
+                  <ChevronRight className="h-4 w-4 text-teal-600" />
+                  <span className="font-semibold text-teal-900 text-sm">
+                    {lang === "ar" ? "ملاحظات الطبيب" : "Consultation Notes"}
+                  </span>
+                  {noteSaved && <span className="text-xs text-teal-600 ml-auto">{lang === "ar" ? "تم الحفظ ✓" : "Saved ✓"}</span>}
                 </div>
-                <button onClick={() => setShowAi(false)} className="text-violet-400 hover:text-violet-700">
-                  <X className="h-4 w-4" />
-                </button>
+                <div className="p-3 space-y-2">
+                  <textarea
+                    className="w-full resize-none text-sm border rounded-lg p-2.5 min-h-[120px] bg-muted/30 focus:outline-none focus:ring-1 focus:ring-primary"
+                    placeholder={lang === "ar" ? "أضف ملاحظاتك وتوصياتك للمريض..." : "Add your diagnosis, notes, and recommendations for the patient..."}
+                    value={doctorNote}
+                    onChange={e => { setDoctorNote(e.target.value); setNoteSaved(false); }}
+                  />
+                  <Button
+                    size="sm"
+                    className="w-full bg-teal-600 hover:bg-teal-700 gap-1.5"
+                    disabled={savingNote || !doctorNote.trim()}
+                    onClick={async () => {
+                      setSavingNote(true);
+                      await fetch(`/api/bookings/${id}/notes`, {
+                        method: "PATCH",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ consultationNotes: doctorNote }),
+                      });
+                      setSavingNote(false);
+                      setNoteSaved(true);
+                    }}
+                  >
+                    {savingNote ? (lang === "ar" ? "جارٍ الحفظ..." : "Saving...") : (lang === "ar" ? "حفظ الملاحظات" : "Save Notes")}
+                  </Button>
+                </div>
               </div>
-              <div className="flex-1 min-h-0">
-                <AiPanel patientNotes={booking?.notes ?? ""} lang={lang} />
-              </div>
+
+              {/* AI panel */}
+              {showAi && (
+                <div className="flex-1 flex flex-col border rounded-xl bg-card shadow-md overflow-hidden min-h-0" style={{ maxHeight: "380px" }}>
+                  <div className="flex items-center justify-between px-3 py-2 border-b bg-violet-50 shrink-0">
+                    <div className="flex items-center gap-1.5 text-violet-800 font-semibold text-sm">
+                      <Bot className="h-4 w-4" />
+                      {lang === "ar" ? "مساعد AI" : "AI Assistant"}
+                    </div>
+                    <button onClick={() => setShowAi(false)} className="text-violet-400 hover:text-violet-700">
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <div className="flex-1 min-h-0">
+                    <AiPanel patientNotes={booking?.notes ?? ""} lang={lang} />
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>

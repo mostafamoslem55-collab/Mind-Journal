@@ -14,6 +14,7 @@ export const bookingsTable = pgTable("bookings", {
   isPaid: boolean("is_paid").notNull().default(false),
   paymentTxId: text("payment_tx_id"),
   notes: text("notes"),
+  consultationNotes: text("consultation_notes"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

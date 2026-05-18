@@ -8,6 +8,8 @@ import reviewsRouter from "./reviews";
 import statsRouter from "./stats";
 import availabilityRouter from "./availability";
 import aiRouter from "./ai";
+import medicalHistoryRouter from "./medicalHistory";
+import adminRouter from "./admin";
 
 const router: IRouter = Router();
 
@@ -20,5 +22,7 @@ router.use(reviewsRouter);
 router.use(statsRouter);
 router.use(availabilityRouter);
 router.use(aiRouter);
+router.use(medicalHistoryRouter);
+router.use(adminRouter);
 
 export default router;

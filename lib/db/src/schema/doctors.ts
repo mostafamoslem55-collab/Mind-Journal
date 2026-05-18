@@ -10,6 +10,7 @@ export const doctorsTable = pgTable("doctors", {
   specialtyAr: text("specialty_ar").notNull(),
   piRatePerMinute: real("pi_rate_per_minute").notNull(),
   isAvailable: boolean("is_available").notNull().default(true),
+  isVerified: boolean("is_verified").notNull().default(false),
   rating: real("rating").notNull().default(0),
   reviewCount: integer("review_count").notNull().default(0),
   bio: text("bio").notNull().default(""),

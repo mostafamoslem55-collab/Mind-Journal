@@ -23,6 +23,7 @@ import {
   X,
   SlidersHorizontal,
   Users,
+  ShieldCheck,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -56,6 +57,7 @@ export default function Doctors() {
   const [selectedSpec, setSelectedSpec] = useState<string | undefined>();
   const [sortKey, setSortKey]         = useState<SortKey>("rating_desc");
   const [availableOnly, setAvailableOnly] = useState(true);
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
 
   const { data: allDoctors, isLoading: docsLoading } = useListDoctors({
     search: search || undefined,
@@ -65,10 +67,10 @@ export default function Doctors() {
 
   const { data: specialties } = useListSpecialties();
 
-  const doctors = useMemo(
-    () => sortDoctors(allDoctors ?? [], sortKey),
-    [allDoctors, sortKey]
-  );
+  const doctors = useMemo(() => {
+    const filtered = verifiedOnly ? (allDoctors ?? []).filter(d => (d as any).isVerified) : (allDoctors ?? []);
+    return sortDoctors(filtered, sortKey);
+  }, [allDoctors, sortKey, verifiedOnly]);
 
   const clearSpec = () => setSelectedSpec(undefined);
   const clearSearch = () => setSearch("");
@@ -143,6 +145,20 @@ export default function Doctors() {
             >
               <span className={`w-2 h-2 rounded-full ${availableOnly ? "bg-emerald-500 animate-pulse" : "bg-muted-foreground/40"}`} />
               {lang === "ar" ? "المتاح فقط" : "Available Only"}
+            </button>
+
+            {/* Verified-only toggle */}
+            <button
+              onClick={() => setVerifiedOnly(p => !p)}
+              className={[
+                "flex items-center gap-2 h-10 px-4 rounded-lg border text-sm font-medium transition-all",
+                verifiedOnly
+                  ? "bg-blue-50 border-blue-300 text-blue-700"
+                  : "bg-background border-border text-muted-foreground hover:text-foreground",
+              ].join(" ")}
+            >
+              <ShieldCheck className={`h-4 w-4 ${verifiedOnly ? "text-blue-500" : "text-muted-foreground/50"}`} />
+              {lang === "ar" ? "الموثّقون فقط" : "Verified Only"}
             </button>
           </div>
 
@@ -255,6 +271,12 @@ export default function Doctors() {
                           <Star className="h-3 w-3 fill-amber-500 text-amber-500" />
                           {doc.rating.toFixed(1)}
                         </div>
+                        {(doc as any).isVerified && (
+                          <span className="flex items-center gap-1 text-[10px] text-blue-600 font-medium">
+                            <ShieldCheck className="h-3 w-3" />
+                            {lang === "ar" ? "موثّق" : "Verified"}
+                          </span>
+                        )}
                         {doc.isAvailable && (
                           <span className="flex items-center gap-1 text-[10px] text-emerald-600 font-medium">
                             <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />

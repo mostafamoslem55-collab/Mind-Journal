@@ -6,8 +6,139 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CalendarDays, Clock, Video, MessageSquare, Star, ArrowRight, RotateCcw } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { CalendarDays, Clock, Video, MessageSquare, Star, ArrowRight, RotateCcw, Heart, Save, FileText, ClipboardList } from "lucide-react";
 import { format } from "date-fns";
+import { useState, useEffect } from "react";
+import { useToast } from "@/hooks/use-toast";
+
+interface MedicalHistory {
+  bloodType?: string; allergies?: string; chronicConditions?: string;
+  currentMedications?: string; surgicalHistory?: string; familyHistory?: string;
+  smokingStatus?: string; notes?: string;
+}
+
+const BLOOD_TYPES = ["A+","A-","B+","B-","AB+","AB-","O+","O-"];
+const SMOKING_OPTIONS = [
+  { en: "Never", ar: "لا يدخن" },
+  { en: "Former smoker", ar: "مدخن سابق" },
+  { en: "Current smoker", ar: "مدخن حالي" },
+];
+
+function HealthProfile({ patientId, lang }: { patientId: number; lang: string }) {
+  const { toast } = useToast();
+  const [form, setForm] = useState<MedicalHistory>({});
+  const [saving, setSaving] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    fetch(`/api/patients/${patientId}/medical-history`)
+      .then(r => r.json())
+      .then(data => { if (data) setForm(data); setLoaded(true); })
+      .catch(() => setLoaded(true));
+  }, [patientId]);
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      await fetch(`/api/patients/${patientId}/medical-history`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      toast({ title: lang === "ar" ? "تم الحفظ بنجاح" : "Health profile saved" });
+    } catch {
+      toast({ title: lang === "ar" ? "خطأ في الحفظ" : "Save failed", variant: "destructive" });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const f = (key: keyof MedicalHistory) => ({
+    value: form[key] ?? "",
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      setForm(p => ({ ...p, [key]: e.target.value })),
+  });
+
+  if (!loaded) return <div className="py-12 text-center text-muted-foreground">{lang === "ar" ? "جارٍ التحميل..." : "Loading..."}</div>;
+
+  return (
+    <div className="space-y-6">
+      <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 flex gap-3 text-sm text-blue-800">
+        <Heart className="h-4 w-4 shrink-0 mt-0.5 text-blue-500" />
+        <span>
+          {lang === "ar"
+            ? "معلوماتك الطبية مشفرة ومشاركة فقط مع طبيبك المعالج."
+            : "Your medical information is encrypted and shared only with your treating doctor."}
+        </span>
+      </div>
+
+      <div className="grid md:grid-cols-2 gap-6">
+        {/* Blood type */}
+        <div className="space-y-1.5">
+          <Label>{lang === "ar" ? "فصيلة الدم" : "Blood Type"}</Label>
+          <Select value={form.bloodType ?? ""} onValueChange={v => setForm(p => ({ ...p, bloodType: v }))}>
+            <SelectTrigger><SelectValue placeholder={lang === "ar" ? "اختر فصيلة الدم" : "Select blood type"} /></SelectTrigger>
+            <SelectContent>{BLOOD_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
+          </Select>
+        </div>
+
+        {/* Smoking */}
+        <div className="space-y-1.5">
+          <Label>{lang === "ar" ? "حالة التدخين" : "Smoking Status"}</Label>
+          <Select value={form.smokingStatus ?? ""} onValueChange={v => setForm(p => ({ ...p, smokingStatus: v }))}>
+            <SelectTrigger><SelectValue placeholder={lang === "ar" ? "اختر" : "Select"} /></SelectTrigger>
+            <SelectContent>{SMOKING_OPTIONS.map(o => <SelectItem key={o.en} value={o.en}>{lang === "ar" ? o.ar : o.en}</SelectItem>)}</SelectContent>
+          </Select>
+        </div>
+
+        {/* Allergies */}
+        <div className="space-y-1.5">
+          <Label>{lang === "ar" ? "الحساسية" : "Allergies"}</Label>
+          <Input placeholder={lang === "ar" ? "مثال: البنسلين، الفول السوداني..." : "e.g. Penicillin, peanuts..."} {...f("allergies")} />
+        </div>
+
+        {/* Current medications */}
+        <div className="space-y-1.5">
+          <Label>{lang === "ar" ? "الأدوية الحالية" : "Current Medications"}</Label>
+          <Input placeholder={lang === "ar" ? "اذكر الأدوية والجرعات..." : "List medications and dosages..."} {...f("currentMedications")} />
+        </div>
+
+        {/* Chronic conditions */}
+        <div className="space-y-1.5 md:col-span-2">
+          <Label>{lang === "ar" ? "الأمراض المزمنة" : "Chronic Conditions"}</Label>
+          <Textarea className="resize-none h-20" placeholder={lang === "ar" ? "مثال: السكري، ارتفاع ضغط الدم..." : "e.g. Diabetes, hypertension..."} {...f("chronicConditions")} />
+        </div>
+
+        {/* Surgical history */}
+        <div className="space-y-1.5">
+          <Label>{lang === "ar" ? "التاريخ الجراحي" : "Surgical History"}</Label>
+          <Textarea className="resize-none h-20" placeholder={lang === "ar" ? "العمليات السابقة وتواريخها..." : "Previous surgeries and dates..."} {...f("surgicalHistory")} />
+        </div>
+
+        {/* Family history */}
+        <div className="space-y-1.5">
+          <Label>{lang === "ar" ? "التاريخ العائلي" : "Family Medical History"}</Label>
+          <Textarea className="resize-none h-20" placeholder={lang === "ar" ? "أمراض وراثية أو عائلية..." : "Hereditary or family conditions..."} {...f("familyHistory")} />
+        </div>
+
+        {/* Notes */}
+        <div className="space-y-1.5 md:col-span-2">
+          <Label>{lang === "ar" ? "ملاحظات إضافية" : "Additional Notes"}</Label>
+          <Textarea className="resize-none h-20" placeholder={lang === "ar" ? "أي معلومات أخرى مهمة..." : "Any other important information..."} {...f("notes")} />
+        </div>
+      </div>
+
+      <Button onClick={save} disabled={saving} className="gap-2">
+        <Save className="h-4 w-4" />
+        {saving ? (lang === "ar" ? "جارٍ الحفظ..." : "Saving...") : (lang === "ar" ? "حفظ السجل الطبي" : "Save Health Profile")}
+      </Button>
+    </div>
+  );
+}
 
 const now = new Date();
 
@@ -85,12 +216,18 @@ export default function PatientDashboard() {
         )}
 
         <Tabs defaultValue="upcoming" className="w-full">
-          <TabsList className="mb-6 bg-muted/50 p-1">
+          <TabsList className="mb-6 bg-muted/50 p-1 flex-wrap h-auto gap-1">
             <TabsTrigger value="upcoming" className="rounded-md data-[state=active]:bg-background data-[state=active]:shadow-sm">
+              <CalendarDays className="h-3.5 w-3.5 mr-1.5" />
               {lang === "ar" ? `القادمة (${upcoming.length})` : `Upcoming (${upcoming.length})`}
             </TabsTrigger>
             <TabsTrigger value="past" className="rounded-md data-[state=active]:bg-background data-[state=active]:shadow-sm">
+              <ClipboardList className="h-3.5 w-3.5 mr-1.5" />
               {lang === "ar" ? `السابقة (${past.length})` : `Past (${past.length})`}
+            </TabsTrigger>
+            <TabsTrigger value="health" className="rounded-md data-[state=active]:bg-background data-[state=active]:shadow-sm">
+              <Heart className="h-3.5 w-3.5 mr-1.5" />
+              {lang === "ar" ? "السجل الطبي" : "Health Profile"}
             </TabsTrigger>
           </TabsList>
 
@@ -226,6 +363,10 @@ export default function PatientDashboard() {
                 ))}
               </div>
             )}
+          </TabsContent>
+          {/* ── Health Profile ────────────────────────────────────────────── */}
+          <TabsContent value="health" className="mt-0">
+            <HealthProfile patientId={patientId} lang={lang} />
           </TabsContent>
         </Tabs>
       </div>

@@ -173,6 +173,24 @@ router.post("/bookings/:id/pay", async (req, res): Promise<void> => {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
+
+  // Approve the payment server-side with Pi Network API key
+  const piApiKey = process.env.PI_NETWORK_API_KEY;
+  if (piApiKey && parsed.data.piTxId) {
+    try {
+      await fetch(`https://api.minepi.com/v2/payments/${parsed.data.piTxId}/approve`, {
+        method: "POST",
+        headers: {
+          Authorization: `Key ${piApiKey}`,
+          "Content-Type": "application/json",
+        },
+      });
+    } catch {
+      // Log but don't block — payment record update continues
+      req.log?.warn("Pi payment approve call failed");
+    }
+  }
+
   const [updated] = await db
     .update(bookingsTable)
     .set({ isPaid: true, status: "paid", paymentTxId: parsed.data.piTxId })

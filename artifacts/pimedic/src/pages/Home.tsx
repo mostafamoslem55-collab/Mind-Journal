@@ -308,6 +308,58 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Join Us / Doctor CTA */}
+      <section className="py-20 border-t bg-gradient-to-br from-emerald-50 to-teal-50">
+        <div className="container">
+          <div className="max-w-3xl mx-auto text-center">
+            <div className="inline-flex items-center gap-2 bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-full px-4 py-1.5 text-sm font-medium mb-6">
+              <Stethoscope className="h-4 w-4" />
+              {lang === "ar" ? "للأطباء" : "For Doctors"}
+            </div>
+            <h2 className="text-3xl md:text-4xl font-bold tracking-tight mb-4">
+              {lang === "ar" ? "انضم إلى شبكة أطباء PiMedic" : "Join the PiMedic Doctor Network"}
+            </h2>
+            <p className="text-lg text-muted-foreground mb-10 max-w-xl mx-auto">
+              {lang === "ar"
+                ? "اكسب Pi بتقديم استشارات طبية عن بُعد. جدول مرن، مرضى عالميون، ودفع فوري."
+                : "Earn Pi by offering remote medical consultations. Flexible schedule, global patients, and instant payouts."}
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-10 text-left">
+              {[
+                {
+                  icon: "💰",
+                  en: { title: "Earn Pi Instantly", body: "Get paid in Pi cryptocurrency for every completed session — no waiting, no bank." },
+                  ar: { title: "اكسب Pi فورًا", body: "تُدفع لك في Pi مقابل كل جلسة مكتملة — بلا انتظار." },
+                },
+                {
+                  icon: "🌍",
+                  en: { title: "Global Reach", body: "Connect with patients from across the world, 24/7, in your own language." },
+                  ar: { title: "انتشار عالمي", body: "تواصل مع مرضى من جميع أنحاء العالم، على مدار الساعة." },
+                },
+                {
+                  icon: "🔒",
+                  en: { title: "Verified & Trusted", body: "Upload your credentials for verification and earn the trusted doctor badge." },
+                  ar: { title: "موثّق وموثوق", body: "ارفع وثائقك للتحقق واحصل على شارة الطبيب الموثّق." },
+                },
+              ].map(card => (
+                <div key={card.en.title} className="bg-white border border-emerald-100 rounded-2xl p-5 shadow-sm">
+                  <div className="text-2xl mb-3">{card.icon}</div>
+                  <h3 className="font-bold mb-1">{lang === "ar" ? card.ar.title : card.en.title}</h3>
+                  <p className="text-sm text-muted-foreground">{lang === "ar" ? card.ar.body : card.en.body}</p>
+                </div>
+              ))}
+            </div>
+            <Link href="/doctor-dashboard">
+              <Button size="lg" className="h-12 px-10 text-base bg-emerald-600 hover:bg-emerald-700 gap-2">
+                <Stethoscope className="h-5 w-5" />
+                {lang === "ar" ? "انضم كطبيب الآن" : "Join as a Doctor"}
+                <ArrowRight className={`h-5 w-5 ${lang === "ar" ? "rotate-180" : ""}`} />
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </section>
+
       {/* Testimonials Section */}
       {reviews.length > 0 && (
         <section className="py-20 bg-muted/20 border-t">

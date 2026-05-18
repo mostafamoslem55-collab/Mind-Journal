@@ -65,6 +65,12 @@ export function Navbar() {
                 {t('nav.patient_dashboard')}
               </Button>
             </Link>
+            <Link href="/doctor-dashboard">
+              <Button variant="outline" className="hidden sm:flex gap-1.5 border-emerald-400 text-emerald-700 hover:bg-emerald-50 hover:border-emerald-500">
+                <Stethoscope className="h-4 w-4" />
+                {lang === 'ar' ? 'انضم إلينا' : 'Join Us'}
+              </Button>
+            </Link>
             <Link href="/doctors">
               <Button>{t('action.book')}</Button>
             </Link>

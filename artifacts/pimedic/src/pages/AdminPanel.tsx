@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import {
   ShieldCheck, ShieldOff, Users, Stethoscope, CalendarDays,
-  BarChart3, Lock, CheckCircle2, XCircle, Star
+  BarChart3, Lock, CheckCircle2, XCircle, Star, MessageSquarePlus, Bug, Lightbulb, Sparkles
 } from "lucide-react";
 import { format } from "date-fns";
 
@@ -26,6 +26,9 @@ interface AdminDoctor {
 interface AdminBooking {
   id: number; doctorName: string | null; patientName: string | null; sessionDate: string;
   durationMinutes: number; sessionType: string; status: string; totalPi: number; isPaid: boolean;
+}
+interface FeedbackItem {
+  id: number; category: string; message: string; createdAt: string;
 }
 
 async function apiFetch(path: string, opts?: RequestInit) {
@@ -58,10 +61,11 @@ export default function AdminPanel() {
   const { toast } = useToast();
   const [authed, setAuthed] = useState(false);
   const [pw, setPw] = useState("");
-  const [tab, setTab] = useState<"stats" | "doctors" | "bookings">("stats");
+  const [tab, setTab] = useState<"stats" | "doctors" | "bookings" | "feedback">("stats");
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [doctors, setDoctors] = useState<AdminDoctor[]>([]);
   const [bookings, setBookings] = useState<AdminBooking[]>([]);
+  const [feedback, setFeedback] = useState<FeedbackItem[]>([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -71,10 +75,12 @@ export default function AdminPanel() {
       apiFetch("/admin/stats"),
       apiFetch("/admin/doctors"),
       apiFetch("/admin/bookings"),
-    ]).then(([s, d, b]) => {
+      apiFetch("/feedback"),
+    ]).then(([s, d, b, f]) => {
       setStats(s);
       setDoctors(d);
       setBookings(b);
+      setFeedback(f);
     }).finally(() => setLoading(false));
   }, [authed]);
 
@@ -126,9 +132,10 @@ export default function AdminPanel() {
   }
 
   const tabs = [
-    { key: "stats" as const, icon: BarChart3, en: "Overview", ar: "نظرة عامة" },
-    { key: "doctors" as const, icon: Stethoscope, en: "Doctors", ar: "الأطباء" },
-    { key: "bookings" as const, icon: CalendarDays, en: "Bookings", ar: "الحجوزات" },
+    { key: "stats"    as const, icon: BarChart3,         en: "Overview",  ar: "نظرة عامة" },
+    { key: "doctors"  as const, icon: Stethoscope,       en: "Doctors",   ar: "الأطباء" },
+    { key: "bookings" as const, icon: CalendarDays,      en: "Bookings",  ar: "الحجوزات" },
+    { key: "feedback" as const, icon: MessageSquarePlus, en: "Feedback",  ar: "الملاحظات", badge: feedback.length },
   ];
 
   return (
@@ -156,6 +163,11 @@ export default function AdminPanel() {
                   active ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"].join(" ")}>
                 <Icon className="h-4 w-4" />
                 {lang === "ar" ? t.ar : t.en}
+                {"badge" in t && t.badge > 0 && (
+                  <span className="ml-1 px-1.5 py-0.5 text-[10px] font-bold bg-primary text-primary-foreground rounded-full leading-none">
+                    {t.badge}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -257,6 +269,53 @@ export default function AdminPanel() {
                 </tbody>
               </table>
             </div>
+          </div>
+        )}
+        {/* ── Feedback ── */}
+        {tab === "feedback" && !loading && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-sm text-muted-foreground">
+                {lang === "ar" ? `${feedback.length} ملاحظة` : `${feedback.length} submissions`}
+              </p>
+            </div>
+            {feedback.length === 0 && (
+              <div className="flex flex-col items-center py-20 text-center text-muted-foreground bg-muted/20 rounded-2xl border border-dashed">
+                <MessageSquarePlus className="h-12 w-12 mb-3 text-muted" />
+                <p className="font-medium text-foreground">{lang === "ar" ? "لا توجد ملاحظات بعد" : "No feedback yet"}</p>
+                <p className="text-sm mt-1">{lang === "ar" ? "ستظهر هنا بمجرد إرسال المستخدمين ملاحظاتهم" : "Submissions will appear here once users send feedback"}</p>
+              </div>
+            )}
+            {feedback.map(item => {
+              const catMap: Record<string, { en: string; ar: string; Icon: React.ElementType; color: string }> = {
+                suggestion:      { en: "Suggestion",      ar: "اقتراح",          Icon: Lightbulb,  color: "bg-amber-50 text-amber-700 border-amber-200" },
+                bug:             { en: "Bug Report",      ar: "إبلاغ عن خطأ",    Icon: Bug,        color: "bg-rose-50 text-rose-700 border-rose-200" },
+                feature_request: { en: "Feature Request", ar: "طلب ميزة",        Icon: Sparkles,   color: "bg-violet-50 text-violet-700 border-violet-200" },
+              };
+              const cat = catMap[item.category] ?? { en: item.category, ar: item.category, Icon: MessageSquarePlus, color: "bg-muted text-muted-foreground border-border" };
+              const CatIcon = cat.Icon;
+              return (
+                <Card key={item.id} className="hover:shadow-sm transition-shadow">
+                  <CardContent className="p-4 flex gap-4">
+                    <div className={`mt-0.5 p-2 rounded-xl border shrink-0 ${cat.color}`}>
+                      <CatIcon className="h-4 w-4" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap mb-1">
+                        <Badge variant="outline" className={`text-xs ${cat.color}`}>
+                          {lang === "ar" ? cat.ar : cat.en}
+                        </Badge>
+                        <span className="text-xs text-muted-foreground">
+                          {format(new Date(item.createdAt), "MMM d, yyyy · HH:mm")}
+                        </span>
+                        <span className="text-xs text-muted-foreground ml-auto">#{item.id}</span>
+                      </div>
+                      <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">{item.message}</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
           </div>
         )}
       </div>

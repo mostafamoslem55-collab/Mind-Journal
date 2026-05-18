@@ -10,6 +10,7 @@ import availabilityRouter from "./availability";
 import aiRouter from "./ai";
 import medicalHistoryRouter from "./medicalHistory";
 import adminRouter from "./admin";
+import feedbackRouter from "./feedback";
 
 const router: IRouter = Router();
 
@@ -24,5 +25,6 @@ router.use(availabilityRouter);
 router.use(aiRouter);
 router.use(medicalHistoryRouter);
 router.use(adminRouter);
+router.use(feedbackRouter);
 
 export default router;

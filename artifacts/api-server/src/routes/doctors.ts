@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, ilike, sql, or } from "drizzle-orm";
+import { eq, ilike, sql, or, and, desc } from "drizzle-orm";
 import { db, doctorsTable, reviewsTable } from "@workspace/db";
 import {
   CreateDoctorBody,
@@ -11,29 +11,37 @@ import {
   GetDoctorReviewsParams,
 } from "@workspace/api-zod";
 import { serializeDates } from "../lib/serialize";
+import type { SQL } from "drizzle-orm";
 
 const router: IRouter = Router();
 
 router.get("/doctors", async (req, res): Promise<void> => {
   const query = ListDoctorsQueryParams.safeParse(req.query);
-  let q = db.select().from(doctorsTable).$dynamic();
+  const conditions: SQL[] = [];
+
   if (query.success) {
     if (query.data.specialty) {
-      q = q.where(eq(doctorsTable.specialty, query.data.specialty));
+      conditions.push(eq(doctorsTable.specialty, query.data.specialty));
     } else if (query.data.search) {
-      q = q.where(
+      conditions.push(
         or(
           ilike(doctorsTable.name, `%${query.data.search}%`),
           ilike(doctorsTable.nameAr, `%${query.data.search}%`),
-          ilike(doctorsTable.specialty, `%${query.data.search}%`)
-        )
+          ilike(doctorsTable.specialty, `%${query.data.search}%`),
+          ilike(doctorsTable.specialtyAr, `%${query.data.search}%`)
+        )!
       );
     }
     if (query.data.available === true) {
-      q = q.where(eq(doctorsTable.isAvailable, true));
+      conditions.push(eq(doctorsTable.isAvailable, true));
     }
   }
-  const doctors = await q.orderBy(doctorsTable.rating);
+
+  let q = db.select().from(doctorsTable).$dynamic();
+  if (conditions.length > 0) {
+    q = q.where(conditions.length === 1 ? conditions[0] : and(...conditions)!);
+  }
+  const doctors = await q.orderBy(desc(doctorsTable.rating));
   res.json(serializeDates(doctors));
 });
 

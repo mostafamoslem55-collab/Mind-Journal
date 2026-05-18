@@ -18,7 +18,7 @@ import {
 } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
 import { useI18n } from "@/lib/i18n";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Stethoscope,
   CalendarDays,
@@ -30,6 +30,12 @@ import {
   TrendingUp,
   Coins,
   BarChart3,
+  Download,
+  FileCheck,
+  ShieldCheck,
+  XCircle,
+  Upload,
+  Globe,
 } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 
@@ -157,6 +163,209 @@ function EarningsPanel({ lang }: { lang: string }) {
   );
 }
 
+// ── Credentials Panel ──────────────────────────────────────────────────────────
+const DOC_TYPES = [
+  { value: "medical_license", en: "Medical License", ar: "رخصة طبية" },
+  { value: "specialty_cert",  en: "Specialty Certificate", ar: "شهادة تخصص" },
+  { value: "board_cert",      en: "Board Certification", ar: "شهادة مجلس طبي" },
+  { value: "identity",        en: "Government ID", ar: "هوية حكومية" },
+  { value: "other",           en: "Other Document", ar: "وثيقة أخرى" },
+];
+
+interface Credential {
+  id: number; documentType: string; documentName: string; documentUrl: string;
+  status: string; reviewNotes: string | null; submittedAt: string;
+}
+
+function CredentialsPanel({ lang }: { lang: string }) {
+  const { toast } = useToast();
+  const { data: doctors } = useListDoctors({});
+  const [doctorId, setDoctorId] = useState<number | null>(null);
+  const [creds, setCreds] = useState<Credential[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [docType, setDocType] = useState("medical_license");
+  const [docName, setDocName] = useState("");
+  const [docUrl, setDocUrl] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const loadCreds = (id: number) => {
+    setDoctorId(id);
+    setLoading(true);
+    fetch(`/api/doctors/${id}/credentials`)
+      .then(r => r.json())
+      .then(d => { setCreds(Array.isArray(d) ? d : []); setLoading(false); })
+      .catch(() => setLoading(false));
+  };
+
+  const submit = async () => {
+    if (!doctorId || !docName.trim() || !docUrl.trim()) {
+      toast({ title: lang === "ar" ? "أكمل جميع الحقول" : "Fill all fields", variant: "destructive" });
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await fetch(`/api/doctors/${doctorId}/credentials`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ documentType: docType, documentName: docName.trim(), documentUrl: docUrl.trim() }),
+      });
+      if (res.ok) {
+        toast({ title: lang === "ar" ? "تم الإرسال للمراجعة" : "Submitted for review" });
+        setDocName(""); setDocUrl("");
+        loadCreds(doctorId);
+      }
+    } finally { setSubmitting(false); }
+  };
+
+  const statusBadge = (status: string) => {
+    const map: Record<string, { cls: string; en: string; ar: string }> = {
+      pending:  { cls: "bg-amber-100 text-amber-800 border-amber-200",   en: "Pending",  ar: "قيد المراجعة" },
+      approved: { cls: "bg-emerald-100 text-emerald-800 border-emerald-200", en: "Approved", ar: "موافق عليه" },
+      rejected: { cls: "bg-rose-100 text-rose-800 border-rose-200",      en: "Rejected", ar: "مرفوض" },
+    };
+    const cfg = map[status] ?? map["pending"]!;
+    return <span className={`text-xs px-2 py-0.5 rounded-full border font-medium ${cfg.cls}`}>{lang === "ar" ? cfg.ar : cfg.en}</span>;
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Doctor selector */}
+      <Card className="border-primary/20 bg-primary/5">
+        <CardContent className="pt-5 pb-5">
+          <Label className="text-sm font-semibold mb-2 block">{lang === "ar" ? "اختر الطبيب" : "Select Doctor"}</Label>
+          <Select value={doctorId ? String(doctorId) : ""} onValueChange={v => loadCreds(parseInt(v, 10))}>
+            <SelectTrigger className="bg-background">
+              <SelectValue placeholder={lang === "ar" ? "— اختر طبيبًا —" : "— Choose a doctor —"} />
+            </SelectTrigger>
+            <SelectContent>
+              {(doctors ?? []).map(doc => (
+                <SelectItem key={doc.id} value={String(doc.id)}>
+                  <span className="font-medium">{lang === "ar" ? doc.nameAr : doc.name}</span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </CardContent>
+      </Card>
+
+      {doctorId && (
+        <>
+          {/* Submit form */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base flex items-center gap-2">
+                <Upload className="h-4 w-4 text-primary" />
+                {lang === "ar" ? "رفع وثيقة جديدة" : "Upload New Document"}
+              </CardTitle>
+              <CardDescription className="text-xs">
+                {lang === "ar" ? "أرسل رابط الوثيقة للمراجعة من فريق PiMedic" : "Submit a document URL for PiMedic team review"}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label>{lang === "ar" ? "نوع الوثيقة" : "Document Type"}</Label>
+                <Select value={docType} onValueChange={setDocType}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {DOC_TYPES.map(t => (
+                      <SelectItem key={t.value} value={t.value}>
+                        {lang === "ar" ? t.ar : t.en}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>{lang === "ar" ? "اسم الوثيقة" : "Document Name"}</Label>
+                <Input
+                  placeholder={lang === "ar" ? "مثل: رخصة طبية 2024" : "e.g. Medical License 2024"}
+                  value={docName} onChange={e => setDocName(e.target.value)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>{lang === "ar" ? "رابط الوثيقة" : "Document URL"}</Label>
+                <Input
+                  placeholder="https://drive.google.com/..."
+                  value={docUrl} onChange={e => setDocUrl(e.target.value)}
+                />
+                <p className="text-xs text-muted-foreground">
+                  {lang === "ar"
+                    ? "يمكن استخدام Google Drive أو Dropbox أو أي رابط مشاركة آمن"
+                    : "Use Google Drive, Dropbox, or any secure sharing link"}
+                </p>
+              </div>
+              <Button onClick={submit} disabled={submitting} className="w-full gap-2">
+                <FileCheck className="h-4 w-4" />
+                {submitting
+                  ? (lang === "ar" ? "جارٍ الإرسال..." : "Submitting...")
+                  : (lang === "ar" ? "إرسال للمراجعة" : "Submit for Review")}
+              </Button>
+            </CardContent>
+          </Card>
+
+          {/* Submitted credentials */}
+          {loading && <div className="py-8 text-center text-muted-foreground">{lang === "ar" ? "جارٍ التحميل..." : "Loading..."}</div>}
+          {!loading && creds.length === 0 && (
+            <div className="py-12 text-center text-muted-foreground bg-muted/20 rounded-2xl border border-dashed">
+              <ShieldCheck className="h-10 w-10 mx-auto mb-3 text-muted" />
+              <p className="font-medium text-foreground">{lang === "ar" ? "لم يتم رفع أي وثائق بعد" : "No documents uploaded yet"}</p>
+              <p className="text-sm mt-1">{lang === "ar" ? "أرسل وثيقتك أعلاه للحصول على علامة الطبيب الموثق" : "Submit above to earn the verified doctor badge"}</p>
+            </div>
+          )}
+          {!loading && creds.length > 0 && (
+            <div className="space-y-3">
+              <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+                {lang === "ar" ? "الوثائق المُرسلة" : "Submitted Documents"}
+              </h3>
+              {creds.map(c => {
+                const docTypeLabel = DOC_TYPES.find(t => t.value === c.documentType);
+                return (
+                  <Card key={c.id} className="hover:shadow-sm transition-shadow">
+                    <CardContent className="p-4 flex items-center gap-4">
+                      <div className="p-2.5 bg-muted rounded-xl shrink-0">
+                        <FileCheck className="h-4 w-4 text-muted-foreground" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap mb-0.5">
+                          <span className="font-medium text-sm truncate">{c.documentName}</span>
+                          {statusBadge(c.status)}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          {lang === "ar" ? (docTypeLabel?.ar ?? c.documentType) : (docTypeLabel?.en ?? c.documentType)}
+                        </div>
+                        {c.reviewNotes && (
+                          <div className="mt-1 text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded px-2 py-1">
+                            {c.reviewNotes}
+                          </div>
+                        )}
+                      </div>
+                      <a href={c.documentUrl} target="_blank" rel="noopener noreferrer">
+                        <Button variant="ghost" size="sm" className="h-8 text-xs gap-1 shrink-0">
+                          <Download className="h-3 w-3" />
+                          {lang === "ar" ? "عرض" : "View"}
+                        </Button>
+                      </a>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+        </>
+      )}
+
+      {!doctorId && (
+        <div className="flex flex-col items-center py-14 text-center text-muted-foreground bg-muted/20 rounded-2xl border border-dashed">
+          <ShieldCheck className="h-12 w-12 mb-3 text-muted" />
+          <p className="font-medium text-foreground">{lang === "ar" ? "اختر طبيبًا لإدارة وثائقه" : "Select a doctor to manage credentials"}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ── Registration schema ────────────────────────────────────────────────────────
 const doctorSchema = z.object({
   name:            z.string().min(2, "Required"),
@@ -167,6 +376,9 @@ const doctorSchema = z.object({
   yearsExperience: z.coerce.number().min(0),
   bio:             z.string().min(10, "Required"),
   bioAr:           z.string().min(10, "Required"),
+  languages:       z.string().default(""),
+  avatarUrl:       z.string().optional(),
+  videoIntroUrl:   z.string().optional(),
 });
 type DoctorFormVals = z.infer<typeof doctorSchema>;
 
@@ -255,13 +467,21 @@ function AvailabilityManager({ lang }: { lang: string }) {
           </Select>
 
           {selectedDoctor && (
-            <div className="mt-3 flex items-center gap-2 text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
-              <CheckCircle2 className="h-4 w-4 shrink-0" />
-              <span>
-                {lang === "ar"
-                  ? `إدارة جدول: ${selectedDoctor.nameAr}`
-                  : `Managing schedule for: ${selectedDoctor.name}`}
-              </span>
+            <div className="mt-3 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 flex-1">
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                <span>
+                  {lang === "ar"
+                    ? `إدارة جدول: ${selectedDoctor.nameAr}`
+                    : `Managing schedule for: ${selectedDoctor.name}`}
+                </span>
+              </div>
+              <a href={`/api/doctors/${selectedDoctor.id}/ical`} download>
+                <Button variant="outline" size="sm" className="gap-1.5 shrink-0 border-teal-300 text-teal-700 hover:bg-teal-50">
+                  <Download className="h-3.5 w-3.5" />
+                  {lang === "ar" ? "تصدير iCal" : "Export iCal"}
+                </Button>
+              </a>
             </div>
           )}
         </CardContent>
@@ -420,6 +640,7 @@ function RegistrationForm() {
     defaultValues: {
       name: "", nameAr: "", specialty: "", specialtyAr: "",
       piRatePerMinute: 5, yearsExperience: 5, bio: "", bioAr: "",
+      languages: "", avatarUrl: "", videoIntroUrl: "",
     },
   });
 
@@ -531,6 +752,42 @@ function RegistrationForm() {
               )} />
             </div>
 
+            <div className="space-y-4 pt-4 border-t">
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+                <Globe className="h-4 w-4" /> Media & Languages
+              </h3>
+              <FormField control={form.control} name="languages" render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Languages Spoken</FormLabel>
+                  <FormControl>
+                    <Input placeholder="English, Arabic, French" {...field} />
+                  </FormControl>
+                  <p className="text-xs text-muted-foreground">Comma-separated — helps patients find you by language</p>
+                  <FormMessage />
+                </FormItem>
+              )} />
+              <FormField control={form.control} name="avatarUrl" render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Profile Photo URL</FormLabel>
+                  <FormControl>
+                    <Input placeholder="https://..." {...field} />
+                  </FormControl>
+                  <p className="text-xs text-muted-foreground">Link to your professional headshot</p>
+                  <FormMessage />
+                </FormItem>
+              )} />
+              <FormField control={form.control} name="videoIntroUrl" render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Video Introduction URL</FormLabel>
+                  <FormControl>
+                    <Input placeholder="https://youtube.com/... or https://vimeo.com/..." {...field} />
+                  </FormControl>
+                  <p className="text-xs text-muted-foreground">30-second intro clip visible on your profile</p>
+                  <FormMessage />
+                </FormItem>
+              )} />
+            </div>
+
             <Button type="submit" className="w-full h-12 text-base font-medium" disabled={createDoctor.isPending}>
               {createDoctor.isPending ? "Submitting..." : "Complete Registration"}
             </Button>
@@ -544,12 +801,13 @@ function RegistrationForm() {
 // ── Main page ─────────────────────────────────────────────────────────────────
 export default function DoctorDashboard() {
   const { lang } = useI18n();
-  const [tab, setTab] = useState<"availability" | "register" | "earnings">("availability");
+  const [tab, setTab] = useState<"availability" | "register" | "earnings" | "credentials">("availability");
 
   const tabs = [
-    { key: "availability" as const, icon: CalendarDays, en: "Availability",      ar: "جدول التوفر" },
-    { key: "earnings"     as const, icon: TrendingUp,   en: "Earnings",           ar: "الأرباح" },
-    { key: "register"     as const, icon: UserCog,      en: "Register / Profile", ar: "التسجيل" },
+    { key: "availability"  as const, icon: CalendarDays, en: "Availability",      ar: "جدول التوفر" },
+    { key: "earnings"      as const, icon: TrendingUp,   en: "Earnings",           ar: "الأرباح" },
+    { key: "credentials"   as const, icon: ShieldCheck,  en: "Credentials",        ar: "الوثائق" },
+    { key: "register"      as const, icon: UserCog,      en: "Register / Profile", ar: "التسجيل" },
   ];
 
   return (
@@ -593,9 +851,10 @@ export default function DoctorDashboard() {
           })}
         </div>
 
-        {tab === "availability" && <AvailabilityManager lang={lang} />}
-        {tab === "earnings"     && <EarningsPanel lang={lang} />}
-        {tab === "register"     && <RegistrationForm />}
+        {tab === "availability"  && <AvailabilityManager lang={lang} />}
+        {tab === "earnings"      && <EarningsPanel lang={lang} />}
+        {tab === "credentials"   && <CredentialsPanel lang={lang} />}
+        {tab === "register"      && <RegistrationForm />}
       </div>
     </Layout>
   );

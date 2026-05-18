@@ -24,6 +24,7 @@ import {
   SlidersHorizontal,
   Users,
   ShieldCheck,
+  Globe,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -58,6 +59,7 @@ export default function Doctors() {
   const [sortKey, setSortKey]         = useState<SortKey>("rating_desc");
   const [availableOnly, setAvailableOnly] = useState(true);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [selectedLang, setSelectedLang] = useState<string | undefined>();
 
   const { data: allDoctors, isLoading: docsLoading } = useListDoctors({
     search: search || undefined,
@@ -68,13 +70,20 @@ export default function Doctors() {
   const { data: specialties } = useListSpecialties();
 
   const doctors = useMemo(() => {
-    const filtered = verifiedOnly ? (allDoctors ?? []).filter(d => (d as any).isVerified) : (allDoctors ?? []);
+    let filtered = allDoctors ?? [];
+    if (verifiedOnly) filtered = filtered.filter(d => (d as any).isVerified);
+    if (selectedLang) {
+      filtered = filtered.filter(d => {
+        const langs = ((d as any).languages ?? "") as string;
+        return langs.toLowerCase().includes(selectedLang.toLowerCase());
+      });
+    }
     return sortDoctors(filtered, sortKey);
-  }, [allDoctors, sortKey, verifiedOnly]);
+  }, [allDoctors, sortKey, verifiedOnly, selectedLang]);
 
   const clearSpec = () => setSelectedSpec(undefined);
   const clearSearch = () => setSearch("");
-  const activeFilterCount = (selectedSpec ? 1 : 0) + (search ? 1 : 0);
+  const activeFilterCount = (selectedSpec ? 1 : 0) + (search ? 1 : 0) + (selectedLang ? 1 : 0);
 
   return (
     <Layout>
@@ -160,6 +169,22 @@ export default function Doctors() {
               <ShieldCheck className={`h-4 w-4 ${verifiedOnly ? "text-blue-500" : "text-muted-foreground/50"}`} />
               {lang === "ar" ? "الموثّقون فقط" : "Verified Only"}
             </button>
+
+            {/* Language filter */}
+            <div className="flex items-center gap-2">
+              <Globe className="h-4 w-4 text-muted-foreground shrink-0" />
+              <Select value={selectedLang ?? "__all__"} onValueChange={v => setSelectedLang(v === "__all__" ? undefined : v)}>
+                <SelectTrigger className="w-40 h-10">
+                  <SelectValue placeholder={lang === "ar" ? "اللغة" : "Language"} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__all__">{lang === "ar" ? "جميع اللغات" : "All Languages"}</SelectItem>
+                  {["Arabic", "English", "French", "Spanish", "German", "Turkish", "Urdu", "Hindi"].map(l => (
+                    <SelectItem key={l} value={l}>{l}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
           {/* Row 2: specialty chips */}

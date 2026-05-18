@@ -4,9 +4,9 @@ import { desc } from "drizzle-orm";
 
 const router = Router();
 
-router.post("/feedback", async (req, res) => {
+router.post("/feedback", async (req, res): Promise<void> => {
   const parsed = insertFeedbackSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: parsed.error });
+  if (!parsed.success) { res.status(400).json({ error: parsed.error }); return; }
   const [row] = await db.insert(feedbackTable).values(parsed.data).returning();
   res.status(201).json(row);
 });

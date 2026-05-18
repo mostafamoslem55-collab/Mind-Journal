@@ -1,4 +1,4 @@
-import { pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, timestamp, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -8,6 +8,8 @@ export const patientsTable = pgTable("patients", {
   nameAr: text("name_ar").notNull().default(""),
   email: text("email").notNull().unique(),
   phone: text("phone").notNull().default(""),
+  piUid: text("pi_uid").unique(),
+  hipaaAcknowledged: boolean("hipaa_acknowledged").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

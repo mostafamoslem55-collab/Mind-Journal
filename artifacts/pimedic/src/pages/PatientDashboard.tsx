@@ -10,10 +10,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CalendarDays, Clock, Video, MessageSquare, Star, ArrowRight, RotateCcw, Heart, Save, FileText, ClipboardList } from "lucide-react";
+import {
+  CalendarDays, Clock, Video, MessageSquare, Star, ArrowRight, RotateCcw,
+  Heart, Save, FileText, ClipboardList, Copy, Check, Share2, Gift, Pi,
+} from "lucide-react";
 import { format } from "date-fns";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { HipaaModal, useHipaaAccepted } from "@/components/HipaaModal";
+import { PrintPrescription } from "@/components/PrintPrescription";
+import { usePiAuth } from "@/lib/piAuth";
 
 interface MedicalHistory {
   bloodType?: string; allergies?: string; chronicConditions?: string;
@@ -28,18 +34,21 @@ const SMOKING_OPTIONS = [
   { en: "Current smoker", ar: "مدخن حالي" },
 ];
 
+// ── Health Profile ──────────────────────────────────────────────────────────
 function HealthProfile({ patientId, lang }: { patientId: number; lang: string }) {
   const { toast } = useToast();
+  const [showModal, setShowModal] = useState(!useHipaaAccepted());
   const [form, setForm] = useState<MedicalHistory>({});
   const [saving, setSaving] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
+    if (showModal) return;
     fetch(`/api/patients/${patientId}/medical-history`)
       .then(r => r.json())
       .then(data => { if (data) setForm(data); setLoaded(true); })
       .catch(() => setLoaded(true));
-  }, [patientId]);
+  }, [patientId, showModal]);
 
   const save = async () => {
     setSaving(true);
@@ -63,72 +72,56 @@ function HealthProfile({ patientId, lang }: { patientId: number; lang: string })
       setForm(p => ({ ...p, [key]: e.target.value })),
   });
 
+  if (showModal) return <HipaaModal onAccept={() => setShowModal(false)} />;
   if (!loaded) return <div className="py-12 text-center text-muted-foreground">{lang === "ar" ? "جارٍ التحميل..." : "Loading..."}</div>;
 
   return (
     <div className="space-y-6">
       <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 flex gap-3 text-sm text-blue-800">
         <Heart className="h-4 w-4 shrink-0 mt-0.5 text-blue-500" />
-        <span>
-          {lang === "ar"
-            ? "معلوماتك الطبية مشفرة ومشاركة فقط مع طبيبك المعالج."
-            : "Your medical information is encrypted and shared only with your treating doctor."}
-        </span>
+        <span>{lang === "ar" ? "معلوماتك الطبية مشفرة ومشاركة فقط مع طبيبك المعالج." : "Your medical information is encrypted and shared only with your treating doctor."}</span>
       </div>
 
       <div className="grid md:grid-cols-2 gap-6">
         {/* Blood type */}
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label>{lang === "ar" ? "فصيلة الدم" : "Blood Type"}</Label>
           <Select value={form.bloodType ?? ""} onValueChange={v => setForm(p => ({ ...p, bloodType: v }))}>
-            <SelectTrigger><SelectValue placeholder={lang === "ar" ? "اختر فصيلة الدم" : "Select blood type"} /></SelectTrigger>
-            <SelectContent>{BLOOD_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
+            <SelectTrigger><SelectValue placeholder={lang === "ar" ? "اختر..." : "Select..."} /></SelectTrigger>
+            <SelectContent>{BLOOD_TYPES.map(bt => <SelectItem key={bt} value={bt}>{bt}</SelectItem>)}</SelectContent>
           </Select>
         </div>
-
         {/* Smoking */}
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label>{lang === "ar" ? "حالة التدخين" : "Smoking Status"}</Label>
           <Select value={form.smokingStatus ?? ""} onValueChange={v => setForm(p => ({ ...p, smokingStatus: v }))}>
-            <SelectTrigger><SelectValue placeholder={lang === "ar" ? "اختر" : "Select"} /></SelectTrigger>
+            <SelectTrigger><SelectValue placeholder={lang === "ar" ? "اختر..." : "Select..."} /></SelectTrigger>
             <SelectContent>{SMOKING_OPTIONS.map(o => <SelectItem key={o.en} value={o.en}>{lang === "ar" ? o.ar : o.en}</SelectItem>)}</SelectContent>
           </Select>
         </div>
-
-        {/* Allergies */}
-        <div className="space-y-1.5">
+        <div className="space-y-2 md:col-span-2">
           <Label>{lang === "ar" ? "الحساسية" : "Allergies"}</Label>
-          <Input placeholder={lang === "ar" ? "مثال: البنسلين، الفول السوداني..." : "e.g. Penicillin, peanuts..."} {...f("allergies")} />
+          <Input placeholder={lang === "ar" ? "مثل: البنسلين، المكسرات..." : "e.g. Penicillin, nuts..."} {...f("allergies")} />
         </div>
-
-        {/* Current medications */}
-        <div className="space-y-1.5">
-          <Label>{lang === "ar" ? "الأدوية الحالية" : "Current Medications"}</Label>
-          <Input placeholder={lang === "ar" ? "اذكر الأدوية والجرعات..." : "List medications and dosages..."} {...f("currentMedications")} />
-        </div>
-
-        {/* Chronic conditions */}
-        <div className="space-y-1.5 md:col-span-2">
+        <div className="space-y-2 md:col-span-2">
           <Label>{lang === "ar" ? "الأمراض المزمنة" : "Chronic Conditions"}</Label>
-          <Textarea className="resize-none h-20" placeholder={lang === "ar" ? "مثال: السكري، ارتفاع ضغط الدم..." : "e.g. Diabetes, hypertension..."} {...f("chronicConditions")} />
+          <Input placeholder={lang === "ar" ? "مثل: السكري، ضغط الدم..." : "e.g. Diabetes, hypertension..."} {...f("chronicConditions")} />
         </div>
-
-        {/* Surgical history */}
-        <div className="space-y-1.5">
+        <div className="space-y-2 md:col-span-2">
+          <Label>{lang === "ar" ? "الأدوية الحالية" : "Current Medications"}</Label>
+          <Textarea className="h-20 resize-none" placeholder={lang === "ar" ? "الأدوية التي تتناولها حاليًا..." : "Medications you are currently taking..."} {...f("currentMedications")} />
+        </div>
+        <div className="space-y-2">
           <Label>{lang === "ar" ? "التاريخ الجراحي" : "Surgical History"}</Label>
-          <Textarea className="resize-none h-20" placeholder={lang === "ar" ? "العمليات السابقة وتواريخها..." : "Previous surgeries and dates..."} {...f("surgicalHistory")} />
+          <Textarea className="h-20 resize-none" placeholder={lang === "ar" ? "العمليات السابقة..." : "Previous surgeries..."} {...f("surgicalHistory")} />
         </div>
-
-        {/* Family history */}
-        <div className="space-y-1.5">
-          <Label>{lang === "ar" ? "التاريخ العائلي" : "Family Medical History"}</Label>
-          <Textarea className="resize-none h-20" placeholder={lang === "ar" ? "أمراض وراثية أو عائلية..." : "Hereditary or family conditions..."} {...f("familyHistory")} />
+        <div className="space-y-2">
+          <Label>{lang === "ar" ? "التاريخ العائلي" : "Family History"}</Label>
+          <Textarea className="h-20 resize-none" placeholder={lang === "ar" ? "أمراض الأسرة..." : "Family medical conditions..."} {...f("familyHistory")} />
         </div>
-
-        {/* Notes */}
-        <div className="space-y-1.5 md:col-span-2">
+        <div className="space-y-2 md:col-span-2">
           <Label>{lang === "ar" ? "ملاحظات إضافية" : "Additional Notes"}</Label>
-          <Textarea className="resize-none h-20" placeholder={lang === "ar" ? "أي معلومات أخرى مهمة..." : "Any other important information..."} {...f("notes")} />
+          <Textarea className="h-24 resize-none" placeholder={lang === "ar" ? "أي معلومات إضافية مهمة للطبيب..." : "Any other information important for your doctor..."} {...f("notes")} />
         </div>
       </div>
 
@@ -140,61 +133,152 @@ function HealthProfile({ patientId, lang }: { patientId: number; lang: string })
   );
 }
 
-const now = new Date();
+// ── Referral Section ─────────────────────────────────────────────────────────
+function ReferralPanel({ patientId, lang }: { patientId: number; lang: string }) {
+  const { toast } = useToast();
+  const [referral, setReferral] = useState<{ code: string; timesUsed: number; piEarned: number } | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [copied, setCopied] = useState(false);
 
+  useEffect(() => {
+    fetch(`/api/referrals/patient/${patientId}`)
+      .then(r => r.json())
+      .then(data => { setReferral(data); setLoading(false); })
+      .catch(() => setLoading(false));
+  }, [patientId]);
+
+  const copyLink = () => {
+    const link = `${window.location.origin}/pimedic/?ref=${referral?.code}`;
+    navigator.clipboard.writeText(link).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+      toast({ title: lang === "ar" ? "تم نسخ الرابط!" : "Link copied!" });
+    });
+  };
+
+  if (loading) return <div className="py-12 text-center text-muted-foreground">{lang === "ar" ? "جارٍ التحميل..." : "Loading..."}</div>;
+
+  const referralLink = referral ? `${window.location.origin}/pimedic/?ref=${referral.code}` : "";
+
+  return (
+    <div className="space-y-6">
+      <div className="bg-gradient-to-br from-violet-50 to-indigo-50 border border-violet-200 rounded-2xl p-6">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="p-2.5 bg-violet-100 text-violet-700 rounded-xl">
+            <Gift className="h-5 w-5" />
+          </div>
+          <div>
+            <h3 className="font-bold text-lg">
+              {lang === "ar" ? "برنامج الإحالة" : "Referral Program"}
+            </h3>
+            <p className="text-sm text-muted-foreground">
+              {lang === "ar"
+                ? "اكسب π 0.5 لكل صديق يحجز جلسته عبر رابطك"
+                : "Earn π 0.5 for every friend who books via your link"}
+            </p>
+          </div>
+        </div>
+
+        {referral ? (
+          <>
+            {/* Stats row */}
+            <div className="grid grid-cols-3 gap-4 mb-5">
+              {[
+                { label: lang === "ar" ? "كودك" : "Your Code", value: referral.code, mono: true },
+                { label: lang === "ar" ? "الإحالات" : "Referrals", value: referral.timesUsed },
+                { label: lang === "ar" ? "Pi المكتسب" : "Pi Earned", value: `π${referral.piEarned.toFixed(1)}` },
+              ].map(stat => (
+                <div key={stat.label} className="bg-white border border-violet-100 rounded-xl p-3 text-center shadow-sm">
+                  <div className={`text-xl font-bold ${stat.mono ? "font-mono tracking-widest text-violet-700" : ""}`}>
+                    {stat.value}
+                  </div>
+                  <div className="text-xs text-muted-foreground mt-0.5">{stat.label}</div>
+                </div>
+              ))}
+            </div>
+
+            {/* Share link */}
+            <div className="flex gap-2">
+              <Input value={referralLink} readOnly className="bg-white text-xs font-mono" />
+              <Button onClick={copyLink} variant="outline" size="icon" className="shrink-0 border-violet-300 text-violet-700 hover:bg-violet-50">
+                {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground mt-2">
+              {lang === "ar"
+                ? "شارك هذا الرابط مع أصدقائك. ستحصل على مكافأة تلقائيًا بعد أول حجز لكل صديق."
+                : "Share this link with friends. You earn automatically after their first booking."}
+            </p>
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground">{lang === "ar" ? "تعذّر تحميل بيانات الإحالة" : "Could not load referral data."}</p>
+        )}
+      </div>
+
+      <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-800 flex gap-3">
+        <Pi className="h-4 w-4 shrink-0 mt-0.5 text-amber-600" />
+        <span>
+          {lang === "ar"
+            ? "مكافآت Pi تُضاف تلقائيًا إلى محفظتك عند تأكيد الحجز."
+            : "Pi rewards are added automatically to your wallet upon booking confirmation."}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+// ── Status badge ─────────────────────────────────────────────────────────────
+function StatusBadge({ status, sessionDate }: { status: string; sessionDate: string }) {
+  const isPast = new Date(sessionDate) < new Date();
+  const s = isPast && status === "confirmed" ? "completed" : status;
+  const map: Record<string, { label: string; className: string }> = {
+    pending:   { label: "Pending",   className: "bg-amber-100 text-amber-800 border-amber-200" },
+    confirmed: { label: "Confirmed", className: "bg-blue-100 text-blue-800 border-blue-200" },
+    completed: { label: "Done",      className: "bg-emerald-100 text-emerald-800 border-emerald-200" },
+    cancelled: { label: "Cancelled", className: "bg-rose-100 text-rose-800 border-rose-200" },
+  };
+  const cfg = map[s] ?? map["pending"]!;
+  return <Badge variant="outline" className={`text-xs font-medium ${cfg.className}`}>{cfg.label}</Badge>;
+}
+
+const isReviewable = (b: { status: string; sessionDate: string }) =>
+  (b.status === "completed" || (b.status === "confirmed" && new Date(b.sessionDate) < new Date()));
+
+// ── Main page ─────────────────────────────────────────────────────────────────
 export default function PatientDashboard() {
-  const { id } = useParams<{ id: string }>();
-  const patientId = parseInt(id || "1", 10);
-  const { lang } = useI18n();
+  const { t, lang } = useI18n();
+  const { patientId: authPatientId } = usePiAuth();
+  const params = useParams<{ id?: string }>();
+  const urlId = params.id ? parseInt(params.id, 10) : NaN;
+  const patientId = isNaN(urlId) ? authPatientId : urlId;
 
   const { data: patient } = useGetPatient(patientId);
-  const { data: bookings } = useGetPatientBookings(patientId);
+  const { data: bookings, isLoading } = useGetPatientBookings(patientId);
 
-  // Upcoming: not yet started (session in future OR recently paid/active)
-  const upcoming = bookings?.filter(b => {
-    const inFuture = new Date(b.sessionDate) > now;
-    return inFuture && ["pending", "paid", "active"].includes(b.status);
-  }) ?? [];
-
-  // Past: session date has passed OR explicitly completed/cancelled
-  const past = bookings?.filter(b => {
-    const sessionPassed = new Date(b.sessionDate) <= now;
-    return sessionPassed || ["completed", "cancelled"].includes(b.status);
-  }) ?? [];
-
-  // A booking is reviewable if it's a real past session (not cancelled)
-  const isReviewable = (b: typeof bookings extends (infer T)[] | undefined ? T : never) => {
-    return !["pending", "cancelled"].includes(b.status ?? "") &&
-      new Date((b as { sessionDate: string }).sessionDate) <= now;
-  };
-
-  const StatusBadge = ({ status, sessionDate }: { status: string; sessionDate: string }) => {
-    const inPast = new Date(sessionDate) <= now;
-    if (status === "active") return <Badge className="bg-blue-500 hover:bg-blue-600 animate-pulse">In Session</Badge>;
-    if (status === "paid" && !inPast) return <Badge className="bg-emerald-500 hover:bg-emerald-600">{lang === "ar" ? "مؤكد" : "Confirmed"}</Badge>;
-    if (status === "paid" && inPast) return <Badge variant="outline" className="text-emerald-700 border-emerald-300 bg-emerald-50">{lang === "ar" ? "مكتمل" : "Completed"}</Badge>;
-    if (status === "pending") return <Badge variant="secondary" className="bg-amber-100 text-amber-800 border-amber-200">{lang === "ar" ? "بانتظار الدفع" : "Awaiting Payment"}</Badge>;
-    if (status === "completed") return <Badge variant="outline">{lang === "ar" ? "مكتمل" : "Completed"}</Badge>;
-    if (status === "cancelled") return <Badge variant="destructive">{lang === "ar" ? "ملغى" : "Cancelled"}</Badge>;
-    return <Badge variant="outline">{status}</Badge>;
-  };
+  const now = new Date();
+  const upcoming = (bookings ?? []).filter(b => new Date(b.sessionDate) >= now && b.status !== "cancelled");
+  const past     = (bookings ?? []).filter(b => new Date(b.sessionDate) <  now || b.status === "cancelled");
 
   return (
     <Layout>
-      <div className="container py-10 max-w-5xl">
-
+      <div className="container py-10 max-w-4xl">
         {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+        <div className="flex items-center justify-between mb-8">
           <div>
             <h1 className="text-3xl font-bold tracking-tight">
-              {lang === "ar" ? "بوابة المريض" : "Patient Portal"}
+              {lang === "ar" ? "لوحة تحكم المريض" : "Patient Dashboard"}
             </h1>
-            <p className="text-muted-foreground mt-1">
-              {lang === "ar" ? `أهلًا، ${patient?.nameAr ?? patient?.name}` : `Welcome back, ${patient?.name}`}
-            </p>
+            {patient && (
+              <p className="text-muted-foreground mt-1">
+                {lang === "ar" ? patient.nameAr || patient.name : patient.name}
+              </p>
+            )}
           </div>
           <Link href="/doctors">
-            <Button>{lang === "ar" ? "ابحث عن طبيب" : "Find a Doctor"}</Button>
+            <Button className="gap-2">
+              {lang === "ar" ? "احجز جلسة" : "Book Session"}
+              <ArrowRight className="h-4 w-4" />
+            </Button>
           </Link>
         </div>
 
@@ -229,9 +313,13 @@ export default function PatientDashboard() {
               <Heart className="h-3.5 w-3.5 mr-1.5" />
               {lang === "ar" ? "السجل الطبي" : "Health Profile"}
             </TabsTrigger>
+            <TabsTrigger value="referral" className="rounded-md data-[state=active]:bg-background data-[state=active]:shadow-sm">
+              <Gift className="h-3.5 w-3.5 mr-1.5" />
+              {lang === "ar" ? "الإحالة" : "Referral"}
+            </TabsTrigger>
           </TabsList>
 
-          {/* ── Upcoming ─────────────────────────────────────────────────── */}
+          {/* ── Upcoming ─────────────────────────────────────────────────────────── */}
           <TabsContent value="upcoming" className="space-y-4 mt-0">
             {upcoming.length === 0 ? (
               <Card className="border-dashed shadow-none bg-muted/20">
@@ -302,7 +390,7 @@ export default function PatientDashboard() {
             )}
           </TabsContent>
 
-          {/* ── Past ─────────────────────────────────────────────────────── */}
+          {/* ── Past ─────────────────────────────────────────────────────────────── */}
           <TabsContent value="past" className="mt-0">
             {past.length === 0 ? (
               <div className="py-12 text-center text-muted-foreground">
@@ -342,21 +430,45 @@ export default function PatientDashboard() {
                         </span>
                       </div>
 
-                      <div className="flex justify-between items-center pt-3 border-t gap-2">
+                      {/* Consultation notes preview */}
+                      {(booking as any).consultationNotes && (
+                        <div className="bg-teal-50 border border-teal-200 rounded-lg p-3 mb-3 text-xs text-teal-800">
+                          <div className="flex items-center gap-1.5 mb-1 font-semibold">
+                            <FileText className="h-3 w-3" />
+                            {lang === "ar" ? "ملاحظات الطبيب" : "Doctor's Notes"}
+                          </div>
+                          <p className="line-clamp-2 leading-relaxed">{(booking as any).consultationNotes}</p>
+                        </div>
+                      )}
+
+                      <div className="flex justify-between items-center pt-3 border-t gap-2 flex-wrap">
                         <Link href={`/doctors/${booking.doctorId}`}>
                           <Button variant="ghost" size="sm" className="h-8 text-xs gap-1.5 text-primary hover:text-primary">
                             <RotateCcw className="h-3 w-3" />
                             {lang === "ar" ? "احجز مجددًا" : "Book Again"}
                           </Button>
                         </Link>
-                        {isReviewable(booking) && (
-                          <Link href={`/reviews/${booking.id}`}>
-                            <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5 border-amber-300 text-amber-700 hover:bg-amber-50">
-                              <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-                              {lang === "ar" ? "اترك تقييمًا" : "Leave Review"}
-                            </Button>
-                          </Link>
-                        )}
+                        <div className="flex gap-2 flex-wrap">
+                          {/* Second opinion */}
+                          {(booking as any).consultationNotes && (
+                            <Link href={`/doctors?secondOpinion=${booking.id}`}>
+                              <Button variant="ghost" size="sm" className="h-8 text-xs gap-1.5 text-violet-700 hover:text-violet-700 hover:bg-violet-50">
+                                <Share2 className="h-3 w-3" />
+                                {lang === "ar" ? "رأي ثانٍ" : "2nd Opinion"}
+                              </Button>
+                            </Link>
+                          )}
+                          {/* Print prescription */}
+                          <PrintPrescription booking={booking} patientName={patient?.name ?? "Patient"} />
+                          {isReviewable(booking) && (
+                            <Link href={`/reviews/${booking.id}`}>
+                              <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5 border-amber-300 text-amber-700 hover:bg-amber-50">
+                                <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                                {lang === "ar" ? "تقييم" : "Review"}
+                              </Button>
+                            </Link>
+                          )}
+                        </div>
                       </div>
                     </CardContent>
                   </Card>
@@ -364,9 +476,15 @@ export default function PatientDashboard() {
               </div>
             )}
           </TabsContent>
-          {/* ── Health Profile ────────────────────────────────────────────── */}
+
+          {/* ── Health Profile ──────────────────────────────────────────────────── */}
           <TabsContent value="health" className="mt-0">
             <HealthProfile patientId={patientId} lang={lang} />
+          </TabsContent>
+
+          {/* ── Referral ────────────────────────────────────────────────────────── */}
+          <TabsContent value="referral" className="mt-0">
+            <ReferralPanel patientId={patientId} lang={lang} />
           </TabsContent>
         </Tabs>
       </div>

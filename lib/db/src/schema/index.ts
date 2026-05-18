@@ -7,3 +7,5 @@ export * from "./reviews";
 export * from "./doctorAvailability";
 export * from "./patientMedicalHistory";
 export * from "./feedback";
+export * from "./doctorCredentials";
+export * from "./referrals";

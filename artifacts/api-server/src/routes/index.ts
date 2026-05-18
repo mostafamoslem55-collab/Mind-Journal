@@ -11,6 +11,10 @@ import aiRouter from "./ai";
 import medicalHistoryRouter from "./medicalHistory";
 import adminRouter from "./admin";
 import feedbackRouter from "./feedback";
+import authRouter from "./auth";
+import icalRouter from "./ical";
+import credentialsRouter from "./credentials";
+import referralsRouter from "./referrals";
 
 const router: IRouter = Router();
 
@@ -26,5 +30,9 @@ router.use(aiRouter);
 router.use(medicalHistoryRouter);
 router.use(adminRouter);
 router.use(feedbackRouter);
+router.use(authRouter);
+router.use(icalRouter);
+router.use(credentialsRouter);
+router.use(referralsRouter);
 
 export default router;

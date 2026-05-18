@@ -17,6 +17,8 @@ export const doctorsTable = pgTable("doctors", {
   bioAr: text("bio_ar").notNull().default(""),
   yearsExperience: integer("years_experience").notNull().default(0),
   avatarUrl: text("avatar_url"),
+  languages: text("languages").notNull().default(""),
+  videoIntroUrl: text("video_intro_url"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

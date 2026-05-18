@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "Mindful Journal",
-    "slug": "mobile",
+    "name": "PiMedic",
+    "slug": "pimedic",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "mobile",
+    "scheme": "pimedic",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
@@ -14,11 +14,14 @@
       "backgroundColor": "#F8F6F2"
     },
     "ios": {
-      "supportsTablet": false
+      "supportsTablet": false,
+      "bundleIdentifier": "com.pimedic.app"
     },
-    "android": {},
+    "android": {
+      "package": "com.pimedic.app"
+    },
     "web": {
-      "favicon": "./assets/images/icon.png"
+      "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
       [

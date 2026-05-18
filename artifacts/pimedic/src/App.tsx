@@ -14,6 +14,8 @@ import Consultation from "@/pages/Consultation";
 import PatientDashboard from "@/pages/PatientDashboard";
 import DoctorDashboard from "@/pages/DoctorDashboard";
 import ReviewForm from "@/pages/ReviewForm";
+import PrivacyPolicy from "@/pages/PrivacyPolicy";
+import TermsOfService from "@/pages/TermsOfService";
 
 const queryClient = new QueryClient();
 
@@ -29,6 +31,8 @@ function Router() {
       <Route path="/dashboard/patient/:id" component={PatientDashboard} />
       <Route path="/dashboard/doctor" component={DoctorDashboard} />
       <Route path="/reviews/:bookingId" component={ReviewForm} />
+      <Route path="/privacy" component={PrivacyPolicy} />
+      <Route path="/terms" component={TermsOfService} />
       <Route component={NotFound} />
     </Switch>
   );

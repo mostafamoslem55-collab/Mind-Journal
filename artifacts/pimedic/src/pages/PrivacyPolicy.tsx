@@ -189,7 +189,7 @@ export default function PrivacyPolicy() {
             <h2 className="text-xl font-bold mb-3">5. Your Rights</h2>
             <p className="text-muted-foreground leading-relaxed">
               You may request access to, correction of, or deletion of your data at any time. For any privacy-related request, contact us at{" "}
-              <strong className="text-foreground">privacy@pimedic.app</strong>.
+              <strong className="text-foreground">Mostafamoslem55@gmail.com</strong>.
             </p>
           </section>
         </div>

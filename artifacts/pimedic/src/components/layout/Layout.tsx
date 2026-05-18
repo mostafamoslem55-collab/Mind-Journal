@@ -24,7 +24,7 @@ export function Layout({ children }: LayoutProps) {
           <div className="flex gap-4">
             <Link href="/terms" className="hover:text-foreground transition-colors">{lang === "ar" ? "الشروط" : "Terms"}</Link>
             <Link href="/privacy" className="hover:text-foreground transition-colors">{lang === "ar" ? "الخصوصية" : "Privacy"}</Link>
-            <a href="mailto:support@pimedic.app" className="hover:text-foreground transition-colors">{lang === "ar" ? "تواصل معنا" : "Contact"}</a>
+            <a href="mailto:Mostafamoslem55@gmail.com" className="hover:text-foreground transition-colors">{lang === "ar" ? "تواصل معنا" : "Contact"}</a>
           </div>
         </div>
       </footer>

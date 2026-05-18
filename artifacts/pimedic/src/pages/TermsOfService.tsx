@@ -255,7 +255,7 @@ export default function TermsOfService() {
             <h2 className="text-xl font-bold mb-3">6. Contact</h2>
             <p className="text-muted-foreground leading-relaxed">
               For any questions about these Terms, contact us at{" "}
-              <strong className="text-foreground">legal@pimedic.app</strong>.
+              <strong className="text-foreground">Mostafamoslem55@gmail.com</strong>.
             </p>
           </section>
         </div>
